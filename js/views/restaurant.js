@@ -23,6 +23,14 @@ const RestView = {
     const queue=this.mine().filter(o=>['accepted','preparing'].includes(o.status)).length;
     return r.prepMinutes + queue*4;
   },
+  // live preview for the image URL field in the add/edit dish forms
+  preview(elId,url){
+    const el=document.getElementById(elId); if(!el) return;
+    if(!url||!QuickBite.validImgUrl(url)){ el.hidden=true; el.removeAttribute('src'); return; }
+    el.hidden=false;
+    el.onerror=()=>{ el.hidden=true; };
+    el.src=url;
+  },
   render(){
     const r=Store.restaurant(this.restId);
     return `
@@ -97,7 +105,11 @@ const RestView = {
           <select id="nit"><option value="">None</option><option>Bestseller</option><option>Spicy</option><option>Veg</option></select></div>
         <div style="align-self:flex-end"><button class="btn btn-primary btn-sm" onclick="QuickBite.restAddItem('${r.id}')">Save item</button></div>
       </div>
-      <p class="small muted" style="margin-top:8px"><i data-lucide="image"></i> A matching dish photo is attached automatically when the name matches our photo library.</p>
+      <div class="field" style="margin-top:4px"><label for="nimg">Image URL (optional — a matching photo is attached automatically otherwise)</label>
+        <input id="nimg" type="url" placeholder="https://images.unsplash.com/photo-…" inputmode="url"
+          oninput="RestView.preview('nimgprev',this.value)" aria-describedby="nimgprev">
+        <img id="nimgprev" class="img-prev" alt="Live preview of the dish image" hidden width="480" height="240">
+      </div>
     </div>`:''}
     ${Object.entries(r.menu).map(([cat,items])=>`
       <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes',w:80,h:80,cls:'cat-thumb',sizes:'40px'}):''}${cat} <span class="badge">${items.length}</span></h2>
@@ -115,6 +127,11 @@ const RestView = {
         <div class="grow">
           <div class="row"><div class="field" style="flex:2"><label for="en">Name</label><input id="en" value="${it.name}"></div>
           <div class="field" style="flex:1"><label for="ep">Price</label><input id="ep" type="number" min="1" value="${it.price}"></div></div>
+          <div class="field"><label for="eimg">Image URL (leave empty to use the matching library photo)</label>
+            <input id="eimg" type="url" value="${it.image||''}" inputmode="url"
+              oninput="RestView.preview('eimgprev',this.value)" aria-describedby="eimgprev">
+            <img id="eimgprev" class="img-prev" alt="Live preview of the dish image" hidden width="480" height="240">
+          </div>
           <div class="row"><button class="btn btn-primary btn-sm" onclick="QuickBite.restSaveItem('${r.id}','${it.id}')">Save</button>
           <button class="btn btn-ghost btn-sm" onclick="RestView.editId=null;App.render()">Cancel</button></div>
         </div></div>`;
@@ -122,7 +139,8 @@ const RestView = {
       ${foodPic({img:it.image,alt:it.name+' at '+r.name,w:160,h:160,cls:'item-thumb',sizes:'80px'})}
       <div class="grow"><strong>${it.name}</strong> ${it.tag?`<span class="badge info">${it.tag}</span>`:''}
         <div class="price">${Store.fmt(it.price)}</div>
-        ${it.available?'':'<span class="badge err">Out of stock</span>'}</div>
+        ${it.available?'':'<span class="badge err">Out of stock</span>'}
+        ${it.image?'':'<span class="badge">No image</span>'}</div>
       <button class="btn btn-ghost btn-sm" onclick="RestView.editId='${it.id}';App.render()" aria-label="Edit ${it.name}">Edit</button>
       <button class="btn ${it.available?'btn-ghost':'btn-primary'} btn-sm" onclick="QuickBite.toggleItem('${r.id}','${it.id}')" aria-label="Toggle availability of ${it.name}">
         ${it.available?'Out of stock':'Back in stock'}</button></div>`;

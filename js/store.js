@@ -71,9 +71,14 @@ const Store = {
   addMenuItem(restId,cat,data){
     const r=this.restaurant(restId);
     if(!r||!r.menu[cat]||!data.name.trim()||!(+data.price>0)) return false;
+    const name=data.name.trim();
     const id=restId+'i'+Date.now();
-    r.menu[cat].push({id,name:data.name.trim(),price:Math.round(+data.price),
-      image:(typeof IMG!=='undefined'&&IMG[data.name.trim()])||'',tag:data.tag||null,available:true});
+    // image priority: partner-provided URL (pre-validated) > photo library lookup > none
+    const image=(typeof QuickBite!=='undefined'&&data.image&&QuickBite.validImgUrl(data.image))
+      ? data.image
+      : (typeof IMG!=='undefined'&&IMG[name])||'';
+    r.menu[cat].push({id,name,price:Math.round(+data.price),
+      image,tag:data.tag||null,available:true});
     this.log('item_added',data.name); this.emit('menu'); return true;
   },
   updateMenuItem(restId,itemId,fields){
@@ -81,10 +86,17 @@ const Store = {
     const it=Object.values(r.menu).flat().find(i=>i.id===itemId); if(!it) return false;
     if(fields.name&&fields.name.trim()){
       it.name=fields.name.trim();
-      it.image=(typeof IMG!=='undefined'&&IMG[it.name])||it.image;
+      // only refresh from the photo library when no custom URL was set
+      if(!fields.image) it.image=(typeof IMG!=='undefined'&&IMG[it.name])||it.image;
     }
     if(+fields.price>0) it.price=Math.round(+fields.price);
     if(fields.tag!==undefined) it.tag=fields.tag||null;
+    // custom image URL: set when valid, cleared back to library lookup when emptied
+    if(fields.image!==undefined){
+      const url=(fields.image||'').trim();
+      if(url && typeof QuickBite!=='undefined' && QuickBite.validImgUrl(url)) it.image=url;
+      else if(!url) it.image=(typeof IMG!=='undefined'&&IMG[it.name])||'';
+    }
     this.log('item_updated',it.name); this.emit('menu'); return true;
   },
   toggleItemAvail(restId,itemId){

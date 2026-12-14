@@ -88,6 +88,12 @@ const QuickBite = {
       o.start(); o.stop(ctx.currentTime+.18);
     }catch(e){}
   },
+  // basic image URL validation for the partner dish forms: must be http(s) with a host
+  validImgUrl(url){
+    if(typeof url!=='string') return false;
+    try{ const u=new URL(url); return u.protocol==='http:'||u.protocol==='https:'; }
+    catch(e){ return false; }
+  },
   // open the item customisation modal
   openItem(restId,itemId){
     CustomerView.detail={restId,itemId};
@@ -158,16 +164,24 @@ const QuickBite = {
   },
   restAddItem(restId){
     const data={name:document.getElementById('nin').value,price:document.getElementById('nip').value,
-      tag:document.getElementById('nit').value||null};
+      tag:document.getElementById('nit').value||null,
+      image:(document.getElementById('nimg')||{value:''}).value.trim()};
     const cat=document.getElementById('nic').value;
     if(!data.name.trim()||!(+data.price>0)){ this.toast('Item needs a name and a price above 0','err'); return; }
+    if(data.image&&!this.validImgUrl(data.image)){
+      this.toast('Image URL must start with http:// or https://','err'); return;
+    }
     if(Store.addMenuItem(restId,cat,data)){
       RestView.adding=false; this.toast(data.name.trim()+' added to '+cat,'ok');
     } else this.toast('Could not save item','err');
     App.render();
   },
   restSaveItem(restId,itemId){
-    const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value};
+    const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value,
+      image:(document.getElementById('eimg')||{value:undefined}).value};
+    if(fields.image&&fields.image.trim()&&!this.validImgUrl(fields.image.trim())){
+      this.toast('Image URL must start with http:// or https://','err'); return;
+    }
     if(Store.updateMenuItem(restId,itemId,fields)){ RestView.editId=null; this.toast('Item updated','ok'); }
     else this.toast('Price must be above 0','err');
     App.render();
