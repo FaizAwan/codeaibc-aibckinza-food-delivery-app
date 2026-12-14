@@ -1,7 +1,7 @@
 // Shared state + simulated real-time event bus (stands in for Socket.io in the demo)
 const Store = {
   state:null, listeners:[],
-  KEY:'quickbite_v1',
+  KEY:'freshfleet_v1',
   init(){
     try{ this.state = JSON.parse(localStorage.getItem(this.KEY)); }catch(e){ this.state=null; }
     if(!this.state || !this.state.restaurants){

@@ -95,7 +95,7 @@ const RiderView = {
       <ol class="navsteps">${steps.map((s,i)=>`<li class="${i===0?'now':''}">${s}</li>`).join('')}</ol>
       <div class="map-box" role="img" aria-label="Route to drop-off" style="height:150px">
         <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 15 H100 M0 32 H100 M0 48 H100 M20 0 V60 M45 0 V60 M70 0 V60 M90 0 V60" stroke="#232a3a" stroke-width=".4"/>
+          <path d="M0 15 H100 M0 32 H100 M0 48 H100 M20 0 V60 M45 0 V60 M70 0 V60 M90 0 V60" stroke="var(--grid)" stroke-width=".4"/>
           <path d="M20 48 L45 32 L70 15" stroke="var(--primary)" stroke-width="1.4" fill="none" stroke-dasharray="3 2"/>
           <circle cx="20" cy="48" r="3.4" fill="var(--accent)"/>
           <circle cx="70" cy="15" r="3.4" fill="var(--success)"/>
@@ -128,7 +128,7 @@ const RiderView = {
     <div class="stats" style="margin-bottom:18px">
       <div class="stat"><span class="l">Today</span><span class="v">${Store.fmt(w.today)}</span><span class="d up">${w.tripsToday} trips</span></div>
       <div class="stat"><span class="l">This week</span><span class="v">${Store.fmt(w.week)}</span><span class="d up">${w.tripsWeek} trips</span></div>
-      <div class="stat"><span class="l">Tips earned</span><span class="v" style="color:var(--warning)">${Store.fmt(w.tips)}</span></div>
+      <div class="stat"><span class="l">Tips earned</span><span class="v" style="color:var(--accent-deep)">${Store.fmt(w.tips)}</span></div>
       <div class="stat"><span class="l">Wallet balance</span><span class="v" style="color:var(--success)">${Store.fmt(w.balance)}</span></div>
     </div>
     <div class="section-t"><h2>Cash in hand (COD)</h2><span class="badge ${w.cash>0?'warn':'ok'}">${w.cash>0?'To hand over':'Settled'}</span></div>
@@ -139,10 +139,10 @@ const RiderView = {
       :'<p class="small muted">No unsettled COD deliveries — nice and clean. ✅</p>'}
       <div class="divider"></div>
       <div class="row" style="justify-content:space-between"><span class="muted">Total cash in hand</span>
-        <strong style="font-size:1.15rem;color:var(--warning)">${Store.fmt(w.cash)}</strong></div>
+        <strong style="font-size:1.15rem;color:var(--accent-deep)">${Store.fmt(w.cash)}</strong></div>
       <button class="btn btn-primary btn-block" style="margin-top:12px" ${w.cash>0?'':'disabled'}
         onclick="QuickBite.settleCash()">Hand over cash & settle</button>
-      <p class="small muted" style="margin-top:8px">COD cash is deposited at the QuickBite hub or via partner bank; digital orders settle automatically.</p>
+      <p class="small muted" style="margin-top:8px">COD cash is deposited at the FreshFleet hub or via partner bank; digital orders settle automatically.</p>
     </div>
     <div class="section-t"><h2>Settlement log</h2></div>
     <div class="tbl-wrap"><table>

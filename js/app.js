@@ -3,6 +3,16 @@ const App = { view:'login', guest:false };
 
 App.routes = { customer:CustomerView, restaurant:RestView, rider:RiderView, admin:AdminView };
 
+// FreshFleet logo mark: leaf tile with an amber bolt — inline SVG, no external asset
+App.logo = function(size){
+  size = size || 30;
+  return `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="var(--primary)"/>
+    <path d="M16 5.5c4.4 2.2 7.5 6 7.5 10.2 0 4.3-3.1 8-7.5 10.3-4.4-2.3-7.5-6-7.5-10.3 0-4.2 3.1-8 7.5-10.2z" fill="rgba(255,255,255,.22)"/>
+    <path d="M17.8 8.5l-5.6 8.6h3.4l-1.4 6.4 5.6-8.9h-3.5z" fill="var(--accent)"/>
+  </svg>`;
+};
+
 App.render = function(){
   const root=document.getElementById('app');
   if(App.view==='login'){ root.innerHTML=App.loginScreen(); }
@@ -18,7 +28,7 @@ App.shell = function(content){
   const names={customer:'Customer App',restaurant:'Restaurant Dashboard',rider:'Rider App',admin:'Super Admin'};
   return `
   <header class="topbar"><div class="wrap topbar-in">
-    <a href="#" class="logo" onclick="App.go('login');return false">⚡Quick<span class="bite">Bite</span></a>
+    <a href="#" class="logo" onclick="App.go('login');return false">${App.logo()}Fresh<span class="bite">Fleet</span></a>
     <span class="badge info mobile-only">${names[App.view]}</span>
     <nav class="row spacer" aria-label="Interface switcher" style="justify-content:flex-end">
       ${Object.entries(names).map(([k,n])=>`<button class="chip" aria-pressed="${App.view===k}" onclick="App.go('${k}')">${n.replace(' App','').replace(' Dashboard','').replace(' Super','')}</button>`).join('')}
@@ -39,7 +49,7 @@ App.loginScreen = function(){
   return `
   <div class="login"><div class="login-card">
     <div>
-      <span class="logo" style="font-size:1.5rem">⚡Quick<span class="bite">Bite</span></span>
+      <span class="logo" style="font-size:1.5rem">${App.logo(38)}Fresh<span class="bite">Fleet</span></span>
       <h1 style="margin-top:14px">Pakistan's food, <span class="grad">delivered in minutes.</span></h1>
       <p class="muted" style="margin-top:10px;max-width:46ch">One platform, four experiences. Order from Karachi, Lahore & Islamabad's best kitchens, run your restaurant, deliver and earn, or operate the whole network live.</p>
       <div class="trust">
@@ -238,7 +248,7 @@ const QuickBite = {
     cv.chatMsgs.push({me:true,t:txt});
     const reply = txt.toLowerCase().includes('refund') ? 'I\u2019ve raised a refund request — it reaches your account in 3–5 working days. 🧾'
       : txt.toLowerCase().includes('late') ? 'Sorry for the wait! Your order is prioritised — the kitchen has been pinged. 🙏'
-      : 'Thanks for reaching out! A QuickBite agent will reply within 2 minutes. Meanwhile, how else can I help?';
+      : 'Thanks for reaching out! A FreshFleet agent will reply within 2 minutes. Meanwhile, how else can I help?';
     el.value='';
     App.render();
     setTimeout(()=>{ cv.chatMsgs.push({me:false,t:reply}); if(cv.chatOpen) App.render(); },700);

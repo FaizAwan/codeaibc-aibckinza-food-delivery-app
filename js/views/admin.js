@@ -15,7 +15,7 @@ const AdminView = {
     return `
     <div class="wrap page">
       <div class="section-t" style="margin-top:0">
-        <div><h1>Super Admin</h1><p class="muted small">QuickBite operations · Pakistan</p></div>
+        <div><h1>Super Admin</h1><p class="muted small">FreshFleet operations · Pakistan</p></div>
         <div class="row">${tabs.map(t=>`
           <button class="chip" aria-pressed="${this.tab===t}" onclick="AdminView.tab='${t}';App.render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
       </div>
@@ -34,14 +34,14 @@ const AdminView = {
       <div class="stat"><span class="l"><i data-lucide="bike"></i> Active riders</span><span class="v">${k.riders}</span></div>
       <div class="stat"><span class="l"><i data-lucide="store"></i> Open restaurants</span><span class="v">${k.restaurants}</span></div>
       <div class="stat"><span class="l"><i data-lucide="clock"></i> Avg delivery</span><span class="v">${k.avg||32} min</span></div>
-      <div class="stat"><span class="l"><i data-lucide="life-buoy"></i> Open tickets</span><span class="v" style="color:${k.openTickets?'var(--warning)':'var(--success)'}">${k.openTickets}</span></div>
+      <div class="stat"><span class="l"><i data-lucide="life-buoy"></i> Open tickets</span><span class="v" style="color:${k.openTickets?'var(--accent-deep)':'var(--success)'}">${k.openTickets}</span></div>
     </div>
     <div class="section-t"><h2>Live operations map</h2><span class="badge ok">Redis geo · live</span></div>
     <div class="map-box" style="height:260px" role="img" aria-label="Map of active riders and orders">
       <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 15 H100 M0 32 H100 M0 48 H100 M20 0 V60 M45 0 V60 M70 0 V60 M90 0 V60" stroke="#232a3a" stroke-width=".4"/>
-        ${Store.state.riders.filter(r=>r.online).map((r,i)=>`<g><circle cx="${12+i*22}" cy="${18+(i%3)*14}" r="3" fill="var(--accent)"/><text x="${12+i*22}" y="${14+(i%3)*14}" fill="#9aa3b5" font-size="2.6" text-anchor="middle">${r.name.split(' ')[0]}</text></g>`).join('')}
-        ${Store.state.orders.filter(o=>['placed','preparing','ready','picked_up'].includes(o.status)).slice(0,5).map((o,i)=>`<circle cx="${25+i*14}" cy="${44-(i%3)*8}" r="2.4" fill="var(--primary)"/>`).join('')}
+        <path d="M0 15 H100 M0 32 H100 M0 48 H100 M20 0 V60 M45 0 V60 M70 0 V60 M90 0 V60" stroke="var(--grid)" stroke-width=".4"/>
+        ${Store.state.riders.filter(r=>r.online).map((r,i)=>`<g><circle cx="${12+i*22}" cy="${18+(i%3)*14}" r="3" fill="var(--primary)"/><text x="${12+i*22}" y="${14+(i%3)*14}" fill="var(--muted)" font-size="2.6" text-anchor="middle">${r.name.split(' ')[0]}</text></g>`).join('')}
+        ${Store.state.orders.filter(o=>['placed','preparing','ready','picked_up'].includes(o.status)).slice(0,5).map((o,i)=>`<circle cx="${25+i*14}" cy="${44-(i%3)*8}" r="2.4" fill="var(--accent-deep)"/>`).join('')}
       </svg>
     </div>
     <div class="section-t"><h2>Pricing controls</h2><span class="badge ${s.on?'err':'ok'}">${s.on?'⚡ Surge ACTIVE ×'+s.mult:'No surge'}</span></div>

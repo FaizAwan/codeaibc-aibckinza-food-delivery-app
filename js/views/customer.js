@@ -37,7 +37,7 @@ const CustomerView = {
 
   guestBanner(){
     if(!App.guest) return '';
-    return `<div class="card row" style="margin-bottom:16px;border-color:var(--warning)">
+    return `<div class="card row" style="margin-bottom:16px;border-color:var(--accent)">
       <span style="flex:1">👀 You're browsing as a <strong>guest</strong>. Log in to place orders.</span>
       <button class="btn btn-primary btn-sm" onclick="App.guest=false;App.go('login')">Log in</button></div>`;
   },
@@ -63,7 +63,7 @@ const CustomerView = {
       <div class="section-t"><h2>Nearby restaurants</h2><span class="badge info">${open.length} open now</span></div>
       ${open.length? `<div class="grid-rest">${open.map(r=>`
         <button class="rest-card" onclick="CustomerView.activeRest='${r.id}';App.render()" aria-label="Open ${r.name}">
-          <div class="rest-hero" style="background:linear-gradient(135deg,hsl(${(r.name.length*37)%360} 40% 20%),hsl(${(r.name.length*37+60)%360} 40% 14%))">${CUISINES[r.cuisine].icon}</div>
+          <div class="rest-hero" style="background:linear-gradient(135deg,hsl(${(r.name.length*37)%360} 45% 90%),hsl(${(r.name.length*37+60)%360} 45% 82%))">${CUISINES[r.cuisine].icon}</div>
           <div class="rest-body"><h3>${r.name} ${r.featured?'<span class="badge warn">⭐ Featured</span>':''}</h3>
             <div class="meta-row"><span class="star">★ ${r.rating}</span><span>${r.eta} min</span><span>Rs ${r.deliveryFee} delivery</span><span>${r.city}</span></div>
           </div></button>`).join('')}</div>`
@@ -135,7 +135,7 @@ const CustomerView = {
           <input id="note" placeholder="Less oil, no onions, pack separately…" value="${d.note}"></div>
         <div class="divider"></div>
         <div class="row" style="justify-content:space-between"><span class="muted">Unit price</span>
-          <strong style="font-size:1.15rem;color:var(--primary-h)">${Store.fmt(price)}</strong></div>
+          <strong style="font-size:1.15rem;color:var(--primary)">${Store.fmt(price)}</strong></div>
         <button class="btn btn-primary btn-block" style="margin-top:12px"
           onclick="QuickBite.confirmAdd('${restId}','${itemId}')">Add to cart · ${Store.fmt(price)}</button>
       </div></div>`;
@@ -206,7 +206,7 @@ const CustomerView = {
         <div class="field"><label for="pay">Payment method</label>
           <select id="pay"><option>Cash on Delivery</option><option>JazzCash</option><option>EasyPaisa</option><option>Card (Stripe test mode)</option></select></div>
         <div class="card" style="margin-bottom:16px">
-          <div class="row" style="justify-content:space-between"><span class="muted">Order total</span><strong style="font-size:1.2rem;color:var(--primary-h)">${Store.fmt(t.total)}</strong></div>
+          <div class="row" style="justify-content:space-between"><span class="muted">Order total</span><strong style="font-size:1.2rem;color:var(--primary)">${Store.fmt(t.total)}</strong></div>
           <p class="small muted" style="margin-top:6px">🔒 Secure checkout · live tracking · delivery OTP</p></div>
         <button class="btn btn-primary btn-block" type="submit">Place order · ${Store.fmt(t.total)}</button>
       </form>
@@ -227,7 +227,7 @@ const CustomerView = {
       ${o.sched&&o.sched!=='ASAP (30–40 min)'?`<p class="small muted">🕒 Scheduled: ${o.sched}</p>`:''}
       <div class="map-box" role="img" aria-label="Live map showing rider position">
         <svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 20 H100 M0 45 H100 M0 68 H100 M25 0 V80 M55 0 V80 M80 0 V80" stroke="#232a3a" stroke-width=".6"/>
+          <path d="M0 20 H100 M0 45 H100 M0 68 H100 M25 0 V80 M55 0 V80 M80 0 V80" stroke="var(--grid)" stroke-width=".6"/>
           <path d="M25 68 L55 45 L80 20" stroke="var(--primary)" stroke-width="1.2" fill="none" stroke-dasharray="3 2"/>
           <circle cx="${rx}" cy="${ry}" r="4" fill="var(--primary)"/>
           <circle cx="${rx}" cy="${ry}" r="6" fill="none" stroke="var(--primary)" class="pulse"/>
@@ -252,11 +252,11 @@ const CustomerView = {
         <div class="card" style="margin-top:16px"><strong>Rate your experience</strong>
           <p class="small muted" style="margin-top:6px">Restaurant</p>
           <div class="row" role="radiogroup" aria-label="Rate restaurant">${[1,2,3,4,5].map(n=>`
-            <button class="icon-btn" style="color:${n<=this.tmpRating.rest?'var(--warning)':'var(--muted)'}" aria-label="${n} stars for restaurant"
+            <button class="icon-btn" style="color:${n<=this.tmpRating.rest?'var(--accent-deep)':'var(--border-strong)'}" aria-label="${n} stars for restaurant"
               onclick="CustomerView.tmpRating.rest=${n};App.render()">★</button>`).join('')}</div>
           <p class="small muted" style="margin-top:8px">Rider ${rider?rider.name:''}</p>
           <div class="row" role="radiogroup" aria-label="Rate rider">${[1,2,3,4,5].map(n=>`
-            <button class="icon-btn" style="color:${n<=this.tmpRating.rider?'var(--warning)':'var(--muted)'}" aria-label="${n} stars for rider"
+            <button class="icon-btn" style="color:${n<=this.tmpRating.rider?'var(--accent-deep)':'var(--border-strong)'}" aria-label="${n} stars for rider"
               onclick="CustomerView.tmpRating.rider=${n};App.render()">★</button>`).join('')}</div>
           <div class="row" style="margin-top:12px">
             <button class="btn btn-primary btn-sm" onclick="QuickBite.submitRating('${o.id}')">Submit rating</button>
@@ -273,7 +273,7 @@ const CustomerView = {
       <button class="scrim" onclick="CustomerView.chatOpen=false;App.render()" aria-label="Close chat"></button>
       <div class="panel">
         <div class="row"><h2 style="flex:1">Support chat</h2><button class="icon-btn" onclick="CustomerView.chatOpen=false;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
-        <p class="small muted">QuickBite Help · usually replies in 2 min</p><div class="divider"></div>
+        <p class="small muted">FreshFleet Help · usually replies in 2 min</p><div class="divider"></div>
         <div id="chatlog" style="display:grid;gap:10px;min-height:200px;align-content:start">
           ${this.chatMsgs.map(m=>`<div class="small" style="max-width:85%;padding:10px 14px;border-radius:14px;${m.me
             ?'background:var(--primary);color:#fff;justify-self:end;border-bottom-right-radius:4px'

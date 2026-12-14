@@ -1,6 +1,6 @@
 # Deliverable 2 — REST & WebSocket API Architecture
 
-Base: `https://api.quickbite.pk/v1`. JSON only. Auth: `Authorization: Bearer <access JWT>` (15 min) + `refresh_token` httpOnly cookie (7 days, rotating, stored hashed in `refresh_tokens`). Every error: `{ "error": { "code", "message" } }` with correct HTTP status. Every success: `{ "data": ... }`.
+Base: `https://api.freshfleet.pk/v1`. JSON only. Auth: `Authorization: Bearer <access JWT>` (15 min) + `refresh_token` httpOnly cookie (7 days, rotating, stored hashed in `refresh_tokens`). Every error: `{ "error": { "code", "message" } }` with correct HTTP status. Every success: `{ "data": ... }`.
 
 RBAC roles: `C` customer, `O` restaurant owner/staff, `R` rider, `A` admin, `—` public.
 
