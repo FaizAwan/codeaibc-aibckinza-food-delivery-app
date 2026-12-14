@@ -61,9 +61,11 @@ const CustomerView = {
       ${dishes.length?`<div class="section-t"><h2>Dishes matching “${this.search}”</h2><span class="badge info">${dishes.length} found</span></div>
         ${dishes.map(({r,i})=>this.dishRow(r,i)).join('')}`:''}
       <div class="section-t"><h2>Nearby restaurants</h2><span class="badge info">${open.length} open now</span></div>
-      ${open.length? `<div class="grid-rest">${open.map(r=>`
+      ${open.length? `<div class="grid-rest">${open.map((r,idx)=>`
         <button class="rest-card" onclick="CustomerView.activeRest='${r.id}';App.render()" aria-label="Open ${r.name}">
-          <div class="rest-hero" style="background:linear-gradient(135deg,hsl(${(r.name.length*37)%360} 45% 90%),hsl(${(r.name.length*37+60)%360} 45% 82%))">${CUISINES[r.cuisine].icon}</div>
+          <div class="rest-hero">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant in '+r.city,
+            w:600,h:340,emoji:CUISINES[r.cuisine].icon,cls:'hero-img',eager:idx<2,
+            sizes:'(max-width:600px) 90vw, 320px'})}</div>
           <div class="rest-body"><h3>${r.name} ${r.featured?'<span class="badge warn">⭐ Featured</span>':''}</h3>
             <div class="meta-row"><span class="star">★ ${r.rating}</span><span>${r.eta} min</span><span>Rs ${r.deliveryFee} delivery</span><span>${r.city}</span></div>
           </div></button>`).join('')}</div>`
@@ -75,7 +77,7 @@ const CustomerView = {
   dishRow(r,i){
     if(this.tagFilter!=='All'&&i.tag!==this.tagFilter) return '';
     return `<div class="item-row ${i.available?'':'oos'}">
-      <div class="item-emoji">${i.emoji}</div>
+      ${foodPic({img:i.image,alt:i.name+' at '+r.name,w:160,h:160,emoji:i.emoji,cls:'item-thumb',sizes:'80px'})}
       <div class="grow"><strong>${i.name}</strong>
         <div class="small muted">${r.name} · ${r.city} · ${r.eta} min</div>
         <div class="price">${Store.fmt(i.price)} ${i.tag?`<span class="badge info">${i.tag}</span>`:''}</div></div>
@@ -90,10 +92,10 @@ const CustomerView = {
       <button class="btn btn-ghost btn-sm" onclick="CustomerView.activeRest=null;App.render()">← All restaurants</button>
       <div class="section-t"><div><h1>${r.name}</h1><p class="muted small">${CUISINES[r.cuisine].icon} ${r.cuisine} · ${r.city} · ★ ${r.rating} · ${r.eta} min</p></div></div>
       ${Object.entries(r.menu).map(([cat,items])=>`
-        <h2 class="menu-cat">${cat}</h2>
+        <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes at '+r.name,w:80,h:80,emoji:'🍽️',cls:'cat-thumb',sizes:'40px'}):''}${cat}</h2>
         ${items.map(it=>`
           <div class="item-row ${it.available?'':'oos'}">
-            <div class="item-emoji">${it.emoji}</div>
+            ${foodPic({img:it.image,alt:it.name+' at '+r.name,w:160,h:160,emoji:it.emoji,cls:'item-thumb',sizes:'80px'})}
             <div class="grow"><strong>${it.name}</strong> ${it.tag?`<span class="badge info">${it.tag}</span>`:''}
               <div class="price">${Store.fmt(it.price)}</div>
               ${it.available?'':'<span class="badge err">Out of stock</span>'}</div>
@@ -119,8 +121,8 @@ const CustomerView = {
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Customise ${it.name}">
       <button class="scrim" onclick="CustomerView.detail=null;App.render()" aria-label="Close"></button>
       <div class="panel">
-        <div class="row"><div class="item-emoji" style="width:64px;height:64px;font-size:2rem">${it.emoji}</div>
-          <div class="grow"><h2>${it.name}</h2><p class="small muted">${r.name} · ${r.eta} min</p></div>
+        ${foodPic({img:it.image,alt:it.name+' — '+r.name,w:800,h:450,emoji:it.emoji,cls:'detail-hero',eager:true,sizes:'440px'})}
+        <div class="row"><div class="grow"><h2>${it.name}</h2><p class="small muted">${r.name} · ${r.eta} min</p></div>
           <button class="icon-btn" onclick="CustomerView.detail=null;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <h3 class="menu-cat">Spice level</h3>
         <div class="chips">${SPICE_LEVELS.map(s=>`<button class="chip" aria-pressed="${d.spice===s}"
@@ -164,7 +166,8 @@ const CustomerView = {
       <div class="panel">
         <div class="row"><h2 style="flex:1">Your cart</h2><button class="icon-btn" onclick="CustomerView.cartOpen=false;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <p class="muted small">From ${r.name} · ${r.eta} min</p><div class="divider"></div>
-        ${c.items.map(i=>`<div class="item-row"><div class="item-emoji">${i.emoji}</div>
+        ${c.items.map(i=>`<div class="item-row">
+          ${foodPic({img:i.image,alt:i.name,w:120,h:120,emoji:i.emoji,cls:'item-thumb',sizes:'64px'})}
           <div class="grow"><strong>${i.name}</strong>
             <div class="small muted">${[i.spice?'🌶 '+i.spice:null,...(i.addons||[]).map(a=>'＋ '+a),i.note?'📝 '+i.note:null].filter(Boolean).join(' · ')||'Standard'}</div>
             <div class="price">${Store.fmt(i.unit*i.qty)}</div></div>
@@ -243,7 +246,9 @@ const CustomerView = {
       <div class="card" style="margin-top:14px"><strong>Delivery OTP: <span style="color:var(--primary);letter-spacing:.3em">${o.otp}</span></strong>
         <p class="small muted">Share this code with your rider at handover.</p></div>
       <div class="divider"></div>
-      ${o.items.map(i=>`<div class="row" style="justify-content:space-between"><span>${i.emoji||'🍽️'} ${i.name} × ${i.qty}</span><span>${Store.fmt(i.price*i.qty)}</span></div>`).join('')}
+      ${o.items.map(i=>`<div class="row" style="justify-content:space-between">
+        <span class="row" style="gap:8px">${foodPic({img:i.image,alt:i.name,w:80,h:80,emoji:i.emoji||'🍽️',cls:'item-thumb',sizes:'48px'})}<span>${i.name} × ${i.qty}</span></span>
+        <span>${Store.fmt(i.price*i.qty)}</span></div>`).join('')}
       <div class="row" style="justify-content:space-between;font-weight:700;margin-top:8px"><span>Total (${o.payment})</span><span>${Store.fmt(o.total)}</span></div>
       ${o.status==='delivered'?(rated?`
         <div class="card" style="margin-top:16px"><strong>Thanks for your rating! ⭐</strong>

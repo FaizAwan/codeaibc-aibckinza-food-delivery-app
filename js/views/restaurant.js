@@ -11,6 +11,12 @@ const RestView = {
     const mine=Store.restaurant(this.restId);
     return {rev, orders:done.length, aov:done.length?Math.round(rev/done.length):0, rating:mine.rating};
   },
+  // image of an order's first item, looked up from the live menu (falls back to cover)
+  orderThumb(o){
+    const n=o.items[0]&&o.items[0].name;
+    const it=n&&Object.values(Store.restaurant(this.restId).menu).flat().find(m=>m.name===n);
+    return (it&&it.image)||(o.items[0]&&o.items[0].image)||Store.restaurant(this.restId).cover;
+  },
   // dynamic prep-time estimator: base prep time + 4 min per order in the queue
   prepEstimate(){
     const r=Store.restaurant(this.restId);
@@ -54,8 +60,10 @@ const RestView = {
         ${this.byStatus(st).map(o=>`
           <div class="kcard">
             <div class="row" style="justify-content:space-between"><strong>${o.id}</strong><span class="badge ${o.payment==='COD'?'warn':'info'}">${o.payment}</span></div>
-            <p class="small muted">${o.customer} · ${o.items.reduce((a,i)=>a+i.qty,0)} items · ${Store.fmt(o.total)}</p>
-            <p class="small muted">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</p>
+            <div class="row" style="margin:8px 0;align-items:flex-start">
+              ${foodPic({img:this.orderThumb(o),alt:'Food from order '+o.id,w:80,h:80,emoji:'🍽️',cls:'kthumb',sizes:'48px'})}
+              <p class="small muted" style="flex:1;min-width:0">${o.customer} · ${o.items.reduce((a,i)=>a+i.qty,0)} items · ${Store.fmt(o.total)}<br>${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</p>
+            </div>
             ${o.instructions?`<p class="small" style="color:var(--warning)">📝 ${o.instructions}</p>`:''}
             <div class="row" style="margin-top:8px">
               ${st==='placed'?`<button class="btn btn-primary btn-sm" onclick="QuickBite.advance('${o.id}','accepted')">Accept</button>
@@ -89,9 +97,11 @@ const RestView = {
         <div class="field" style="flex:1"><label for="nit">Tag</label>
           <select id="nit"><option value="">None</option><option>Bestseller</option><option>Spicy</option><option>Veg</option></select></div>
         <div style="align-self:flex-end"><button class="btn btn-primary btn-sm" onclick="QuickBite.restAddItem('${r.id}')">Save item</button></div>
-      </div></div>`:''}
+      </div>
+      <p class="small muted" style="margin-top:8px">A matching dish photo is attached automatically when the name matches our photo library.</p>
+    </div>`:''}
     ${Object.entries(r.menu).map(([cat,items])=>`
-      <h2 class="menu-cat">${cat} <span class="badge">${items.length}</span></h2>
+      <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes',w:80,h:80,emoji:'🍽️',cls:'cat-thumb',sizes:'40px'}):''}${cat} <span class="badge">${items.length}</span></h2>
       ${items.length?items.map(it=>this.itemRow(r,it,cat)).join(''):'<p class="small muted">No items in this category yet.</p>'}`).join('')}
     <h2 class="menu-cat">Modifiers (add-ons offered at checkout)</h2>
     <div class="card">${ADDONS.map(a=>`
@@ -111,7 +121,7 @@ const RestView = {
           <button class="btn btn-ghost btn-sm" onclick="RestView.editId=null;App.render()">Cancel</button></div>
         </div></div>`;
     return `<div class="item-row ${it.available?'':'oos'}">
-      <div class="item-emoji">${it.emoji}</div>
+      ${foodPic({img:it.image,alt:it.name+' at '+r.name,w:160,h:160,emoji:it.emoji,cls:'item-thumb',sizes:'80px'})}
       <div class="grow"><strong>${it.name}</strong> ${it.tag?`<span class="badge info">${it.tag}</span>`:''}
         <div class="price">${Store.fmt(it.price)}</div>
         ${it.available?'':'<span class="badge err">Out of stock</span>'}</div>
@@ -149,11 +159,14 @@ const RestView = {
           <div style="width:${d.rev/max*100}%;height:100%;background:var(--primary);border-radius:99px;transition:width .4s"></div></div>
         <strong class="small" style="width:90px;text-align:right">${Store.fmt(d.rev)}</strong></div>`).join('')}</div>
     <div class="section-t"><h2>Top items</h2></div>
-    <div class="card">${top.length?top.map(([name,q])=>`
-      <div class="row" style="margin-bottom:8px"><span class="small" style="flex:1">${name}</span>
+    <div class="card">${top.length?top.map(([name,q])=>{
+      const it=Object.values(Store.restaurant(this.restId).menu).flat().find(m=>m.name===name);
+      return `<div class="row" style="margin-bottom:8px">
+        ${foodPic({img:it?it.image:'',alt:name,w:60,h:60,emoji:'🍽️',cls:'kthumb',sizes:'40px'})}
+        <span class="small" style="flex:1">${name}</span>
         <div style="flex:1;height:10px;background:var(--surface2);border-radius:99px;overflow:hidden">
           <div style="width:${q/maxQ*100}%;height:100%;background:var(--accent);border-radius:99px"></div></div>
-        <strong class="small" style="width:60px;text-align:right">×${q}</strong></div>`).join('')
+        <strong class="small" style="width:60px;text-align:right">×${q}</strong></div>`;}).join('')
       :'<p class="small muted">No sales recorded yet.</p>'}</div>`;
   },
   renderPayouts(){

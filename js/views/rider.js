@@ -8,6 +8,8 @@ const RiderView = {
   history(){ return Store.state.orders.filter(o=>o.riderId==='rd1'&&o.status==='delivered'); },
   // deterministic distance per order (seed orders have no distanceKm)
   dist(o){ return o.distanceKm || +(2.2+(o.id.charCodeAt(3)%40)/10).toFixed(1); },
+  // restaurant cover photo for a visual check of the pickup
+  restThumb(o){ const r=Store.restaurant(o.restaurantId); return r?r.cover:''; },
   // simulated turn-by-turn steps derived from the drop-off address
   navSteps(o){
     const r=Store.restaurant(o.restaurantId);
@@ -56,8 +58,10 @@ const RiderView = {
     ${this.chatOpen?this.renderChat():''}
     <h2 class="menu-cat">Completed deliveries</h2>
     ${this.history().length? `<div class="tbl-wrap"><table>
-      <thead><tr><th scope="col">Order</th><th scope="col">Distance</th><th scope="col">Total</th><th scope="col">Payout</th><th scope="col">Proof</th></tr></thead>
-      <tbody>${this.history().map(o=>`<tr><td>${o.id}</td><td>${this.dist(o)} km</td><td>${Store.fmt(o.total)}</td><td>${Store.fmt(o.riderPayout||180)}</td>
+      <thead><tr><th scope="col">Order</th><th scope="col">Pickup</th><th scope="col">Distance</th><th scope="col">Total</th><th scope="col">Payout</th><th scope="col">Proof</th></tr></thead>
+      <tbody>${this.history().map(o=>`<tr><td>${o.id}</td>
+        <td>${foodPic({img:this.restThumb(o),alt:'Pickup restaurant for '+o.id,w:96,h:68,emoji:'🍽️',cls:'rthumb',sizes:'56px'})}</td>
+        <td>${this.dist(o)} km</td><td>${Store.fmt(o.total)}</td><td>${Store.fmt(o.riderPayout||180)}</td>
         <td><span class="badge ${o.proofPhoto?'ok':''}">${o.proofPhoto?'📷 + OTP':'OTP'}</span></td></tr>`).join('')}</tbody></table></div>`
     :'<p class="muted small">No completed trips yet — accept an offer to start earning.</p>'}`;
   },
@@ -70,7 +74,10 @@ const RiderView = {
       const preview=off.payout+Math.round(d*12);
       return `<div class="offer" style="margin-top:14px" role="alert">
         <div class="row" style="justify-content:space-between"><strong>New delivery request</strong><span class="countdown" id="cd">${this.offerLeft||30}s</span></div>
-        <p class="small muted" style="margin:6px 0">Pickup: ${r.name} (${r.city}) → Drop: ${o.address}</p>
+        <div class="row" style="margin:8px 0;align-items:flex-start">
+          ${foodPic({img:r.cover,alt:'Pickup at '+r.name,w:120,h:84,emoji:'🍽️',cls:'rthumb',sizes:'64px'})}
+          <p class="small muted" style="flex:1;min-width:0">Pickup: ${r.name} (${r.city}) → Drop: ${o.address}</p>
+        </div>
         <div class="row"><span class="badge info">Payout ~${Store.fmt(preview)}</span>
           <span class="badge">📍 ${d} km</span><span class="badge">~${Math.max(8,Math.round(d*4))} min ride</span>
           ${o.payment==='COD'?'<span class="badge warn">💵 Collect cash</span>':''}</div>
@@ -86,7 +93,10 @@ const RiderView = {
     const proof=this.proof[o.id]||{photo:false};
     return `<div class="card" style="margin-top:14px;border-color:var(--primary)">
       <div class="row" style="justify-content:space-between"><strong>Active job · ${o.id}</strong><span class="badge warn">${o.status.replace('_',' ')}</span></div>
-      <p class="small muted" style="margin:8px 0">💵 Cash to collect: ${o.payment==='COD'?Store.fmt(o.total):'— (prepaid)'}</p>
+      <div class="row" style="margin:8px 0">
+        ${foodPic({img:r.cover,alt:'Pickup at '+r.name,w:120,h:84,emoji:'🍽️',cls:'rthumb',sizes:'64px'})}
+        <p class="small muted" style="flex:1;min-width:0">💵 Cash to collect: ${o.payment==='COD'?Store.fmt(o.total):'— (prepaid)'}</p>
+      </div>
       <div class="divider"></div>
       <p class="small"><strong>Pickup:</strong> ${r.name}, ${r.city}</p>
       <p class="small"><strong>Drop:</strong> ${o.address} · ${this.dist(o)} km</p>
