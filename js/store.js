@@ -15,6 +15,12 @@ const Store = {
     // migrate older saved states so new fields always exist
     if(!this.state.addresses) this.state.addresses=JSON.parse(JSON.stringify(ADDRESSES));
     if(!this.state.ratings) this.state.ratings=[];
+    // restaurant-level ops fields (owner open/close, prep time, offered modifiers)
+    this.state.restaurants.forEach(r=>{
+      if(r.prepMinutes===undefined) r.prepMinutes=15;
+      if(r.closed===undefined) r.closed=false;
+      if(r.addons===undefined) r.addons=ADDONS.map(a=>a.id);
+    });
   },
   save(){ try{ localStorage.setItem(this.KEY, JSON.stringify(this.state)); }catch(e){} },
   on(fn){ this.listeners.push(fn); },
@@ -29,6 +35,50 @@ const Store = {
   addAddress(label,text){
     const a={id:'a'+Date.now(),label:label||'Other',text};
     this.state.addresses.push(a); this.emit('addresses'); return a;
+  },
+
+  // ---- restaurant ops (owner side) ----
+  setOpen(restId,open){
+    const r=this.restaurant(restId); if(!r) return;
+    r.closed=!open; this.log('store_'+(open?'opened':'closed'),restId);
+    this.emit('store'); 
+  },
+  setPrep(restId,min){
+    const r=this.restaurant(restId); if(!r) return;
+    r.prepMinutes=Math.max(5,Math.min(120,Math.round(+min||15)));
+    this.log('prep_time_set',restId+' → '+r.prepMinutes+'m'); this.emit('store');
+  },
+  addCategory(restId,name){
+    const r=this.restaurant(restId); if(!r||!name.trim()) return false;
+    r.menu[name.trim()]=[]; this.log('category_added',name.trim()); this.emit('menu'); return true;
+  },
+  addMenuItem(restId,cat,data){
+    const r=this.restaurant(restId);
+    if(!r||!r.menu[cat]||!data.name.trim()||!(+data.price>0)) return false;
+    const id=restId+'i'+Date.now();
+    r.menu[cat].push({id,name:data.name.trim(),price:Math.round(+data.price),emoji:data.emoji||'🍽️',
+      tag:data.tag||null,available:true});
+    this.log('item_added',data.name); this.emit('menu'); return true;
+  },
+  updateMenuItem(restId,itemId,fields){
+    const r=this.restaurant(restId); if(!r) return false;
+    const it=Object.values(r.menu).flat().find(i=>i.id===itemId); if(!it) return false;
+    if(fields.name&&fields.name.trim()) it.name=fields.name.trim();
+    if(+fields.price>0) it.price=Math.round(+fields.price);
+    if(fields.emoji) it.emoji=fields.emoji;
+    if(fields.tag!==undefined) it.tag=fields.tag||null;
+    this.log('item_updated',it.name); this.emit('menu'); return true;
+  },
+  toggleItemAvail(restId,itemId){
+    const r=this.restaurant(restId); if(!r) return;
+    Object.values(r.menu).flat().forEach(i=>{ if(i.id===itemId) i.available=!i.available; });
+    this.log('item_toggled',itemId); this.emit('menu');
+  },
+  toggleAddon(restId,addonId){
+    const r=this.restaurant(restId); if(!r) return;
+    const i=r.addons.indexOf(addonId);
+    if(i>=0) r.addons.splice(i,1); else r.addons.push(addonId);
+    this.log('modifier_toggled',addonId); this.emit('menu');
   },
 
   // ---- cart (customisation-aware: each variant is its own line) ----

@@ -120,15 +120,52 @@ const QuickBite = {
   },
   reject(id){
     const o=Store.order(id); if(!o) return;
-    if(confirm('Reject order '+id+'? The customer will be refunded.')){
-      o.status='rejected'; o.events.push(['rejected',Date.now()]); Store.log('order_rejected',id);
-      Store.emit('order:update',o); this.toast('Order '+id+' rejected','err'); App.render();
-    }
+    const reason=prompt('Reason for rejecting order '+id+'? (customer is refunded)','Out of stock');
+    if(reason===null) return;
+    o.status='rejected'; o.events.push(['rejected',Date.now()]); o.rejectReason=reason;
+    Store.log('order_rejected',id+' ('+reason+')');
+    Store.emit('order:update',o); this.toast('Order '+id+' rejected','err'); App.render();
+  },
+  // ---- restaurant partner actions ----
+  toggleStoreOpen(restId){
+    const r=Store.restaurant(restId);
+    Store.setOpen(restId,r.closed); // closed=true -> open it
+    this.toast(r.closed?'Store is open — accepting orders 🟢':'Store closed — hidden from customers','ok'); App.render();
+  },
+  restSetPrep(restId,val){
+    Store.setPrep(restId,val);
+    this.toast('Base prep time set to '+Store.restaurant(restId).prepMinutes+' min','ok'); App.render();
+  },
+  restAddCategory(restId,name){
+    if(!name||!name.trim()){ this.toast('Enter a category name','err'); return; }
+    if(Store.addCategory(restId,name)){ RestView.addCat=false; this.toast('Category "'+name.trim()+'" created','ok'); }
+    else this.toast('Category already exists or is invalid','err');
+    App.render();
+  },
+  restAddItem(restId){
+    const data={name:document.getElementById('nin').value,price:document.getElementById('nip').value,
+      emoji:document.getElementById('nie').value||'🍽️',tag:document.getElementById('nit').value||null};
+    const cat=document.getElementById('nic').value;
+    if(!data.name.trim()||!(+data.price>0)){ this.toast('Item needs a name and a price above 0','err'); return; }
+    if(Store.addMenuItem(restId,cat,data)){
+      RestView.adding=false; this.toast(data.name.trim()+' added to '+cat,'ok');
+    } else this.toast('Could not save item','err');
+    App.render();
+  },
+  restSaveItem(restId,itemId){
+    const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value,
+      emoji:document.getElementById('ee').value};
+    if(Store.updateMenuItem(restId,itemId,fields)){ RestView.editId=null; this.toast('Item updated','ok'); }
+    else this.toast('Price must be above 0','err');
+    App.render();
+  },
+  toggleRestAddon(restId,addonId){
+    Store.toggleAddon(restId,addonId);
+    this.toast('Modifier availability updated','ok'); App.render();
   },
   toggleItem(restId,itemId){
-    const r=Store.restaurant(restId);
-    Object.values(r.menu).flat().forEach(i=>{ if(i.id===itemId) i.available=!i.available; });
-    Store.log('item_toggled',itemId); Store.emit('menu'); this.toast('Availability updated','ok'); App.render();
+    Store.toggleItemAvail(restId,itemId);
+    this.toast('Availability updated','ok'); App.render();
   },
   toggleOnline(){
     const r=Store.rider('rd1'); r.online=!r.online;

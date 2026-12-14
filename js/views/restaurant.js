@@ -1,7 +1,8 @@
 // Restaurant Partner Dashboard view (Karahi Kings, r1)
 const RestView = {
-  tab:'orders', restId:'r1', menuTab:false,
+  tab:'orders', restId:'r1',
   cols:[['placed','New orders'],['accepted','Accepted'],['preparing','Preparing'],['ready','Ready for pickup']],
+  editId:null, adding:false, addCat:false,
   mine(){ return Store.state.orders.filter(o=>o.restaurantId===this.restId); },
   byStatus(s){ return this.mine().filter(o=>o.status===s).sort((a,b)=>b.createdAt-a.createdAt); },
   stats(){
@@ -10,27 +11,42 @@ const RestView = {
     const mine=Store.restaurant(this.restId);
     return {rev, orders:done.length, aov:done.length?Math.round(rev/done.length):0, rating:mine.rating};
   },
+  // dynamic prep-time estimator: base prep time + 4 min per order in the queue
+  prepEstimate(){
+    const r=Store.restaurant(this.restId);
+    const queue=this.mine().filter(o=>['accepted','preparing'].includes(o.status)).length;
+    return r.prepMinutes + queue*4;
+  },
   render(){
     const r=Store.restaurant(this.restId);
     return `
     <div class="wrap page">
       <div class="section-t" style="margin-top:0">
-        <div><h1>${r.name} <span class="badge ok">● Live</span></h1><p class="muted small">Partner dashboard · ${r.city}</p></div>
+        <div><h1>${r.name} <span class="badge ${r.closed?'err':'ok'}">● ${r.closed?'Closed':'Live'}</span></h1>
+          <p class="muted small">Partner dashboard · ${r.city}</p></div>
         <div class="row">
-          ${['orders','menu','payouts'].map(t=>`<button class="chip" aria-pressed="${this.tab===t}" onclick="RestView.tab='${t}';App.render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}
+          <button class="btn ${r.closed?'btn-primary':'btn-danger'} btn-sm" onclick="QuickBite.toggleStoreOpen('${r.id}')">
+            ${r.closed?'Open store':'Close store'}</button>
+          ${['orders','menu','analytics','payouts'].map(t=>`<button class="chip" aria-pressed="${this.tab===t}" onclick="RestView.tab='${t}';RestView.editId=null;RestView.adding=false;RestView.addCat=false;App.render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}
         </div>
       </div>
-      ${this.tab==='orders'?this.renderOrders():this.tab==='menu'?this.renderMenu():this.renderPayouts()}
+      ${this.tab==='orders'?this.renderOrders():this.tab==='menu'?this.renderMenu():this.tab==='analytics'?this.renderAnalytics():this.renderPayouts()}
     </div>`;
   },
   renderOrders(){
-    const s=this.stats();
+    const s=this.stats(), est=this.prepEstimate();
     return `
     <div class="stats" style="margin-bottom:18px">
       <div class="stat"><span class="l"><i data-lucide="wallet"></i> Revenue (delivered)</span><span class="v">${Store.fmt(s.rev)}</span><span class="d up">+12% vs last week</span></div>
       <div class="stat"><span class="l"><i data-lucide="package"></i> Orders</span><span class="v">${s.orders}</span><span class="d up">+3 today</span></div>
       <div class="stat"><span class="l"><i data-lucide="receipt"></i> Avg order value</span><span class="v">${Store.fmt(s.aov)}</span></div>
-      <div class="stat"><span class="l"><i data-lucide="star"></i> Rating</span><span class="v">★ ${s.rating}</span></div>
+      <div class="stat"><span class="l"><i data-lucide="timer"></i> Est. prep time</span><span class="v">${est} min</span>
+        <span class="d ${est>40?'down':'up'}">${est>40?'Queue is heavy — consider closing':'Queue is manageable'}</span></div>
+    </div>
+    <div class="card row" style="margin-bottom:16px">
+      <span class="l muted small" style="flex:1"><i data-lucide="clock"></i> Base prep time (applies to every new order's ETA)</span>
+      <input id="prepmin" type="number" min="5" max="120" value="${Store.restaurant(this.restId).prepMinutes}" style="width:90px" aria-label="Base prep time in minutes">
+      <button class="btn btn-ghost btn-sm" onclick="QuickBite.restSetPrep('${this.restId}',document.getElementById('prepmin').value)">Save</button>
     </div>
     <div class="kanban">
       ${this.cols.map(([st,label])=>`
@@ -40,6 +56,7 @@ const RestView = {
             <div class="row" style="justify-content:space-between"><strong>${o.id}</strong><span class="badge ${o.payment==='COD'?'warn':'info'}">${o.payment}</span></div>
             <p class="small muted">${o.customer} · ${o.items.reduce((a,i)=>a+i.qty,0)} items · ${Store.fmt(o.total)}</p>
             <p class="small muted">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</p>
+            ${o.instructions?`<p class="small" style="color:var(--warning)">📝 ${o.instructions}</p>`:''}
             <div class="row" style="margin-top:8px">
               ${st==='placed'?`<button class="btn btn-primary btn-sm" onclick="QuickBite.advance('${o.id}','accepted')">Accept</button>
                 <button class="btn btn-danger btn-sm" onclick="QuickBite.reject('${o.id}')">Reject</button>`:''}
@@ -52,13 +69,92 @@ const RestView = {
   },
   renderMenu(){
     const r=Store.restaurant(this.restId);
-    return Object.entries(r.menu).map(([cat,items])=>`
-      <h2 class="menu-cat">${cat}</h2>
-      ${items.map(it=>`<div class="item-row ${it.available?'':'oos'}">
-        <div class="item-emoji">${it.emoji}</div>
-        <div class="grow"><strong>${it.name}</strong><div class="price">${Store.fmt(it.price)}</div></div>
-        <button class="btn ${it.available?'btn-ghost':'btn-primary'} btn-sm" onclick="QuickBite.toggleItem('${r.id}','${it.id}')" aria-label="Toggle availability of ${it.name}">
-          ${it.available?'Mark out of stock':'Back in stock'}</button></div>`).join('')}`).join('');
+    return `
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn btn-primary btn-sm" onclick="RestView.adding=!RestView.adding;RestView.editId=null;App.render()">${this.adding?'− Cancel':'＋ Add item'}</button>
+      <button class="btn btn-ghost btn-sm" onclick="RestView.addCat=!RestView.addCat;App.render()">${this.addCat?'− Cancel':'＋ Add category'}</button>
+    </div>
+    ${this.addCat?`<div class="card row" style="margin-bottom:14px">
+      <input id="newcat" placeholder="Category name, e.g. Drinks" style="flex:1" aria-label="New category name">
+      <button class="btn btn-primary btn-sm" onclick="QuickBite.restAddCategory('${r.id}',document.getElementById('newcat').value)">Create</button></div>`:''}
+    ${this.adding?`<div class="card" style="margin-bottom:14px">
+      <div class="row">
+        <div class="field" style="flex:2"><label for="nin">Item name</label><input id="nin" placeholder="e.g. Chicken Pulao"></div>
+        <div class="field" style="flex:1"><label for="nip">Price (Rs)</label><input id="nip" type="number" min="1" placeholder="450"></div>
+        <div class="field" style="flex:1"><label for="nie">Emoji</label><input id="nie" maxlength="4" placeholder="🍛"></div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1"><label for="nic">Category</label>
+          <select id="nic">${Object.keys(r.menu).map(c=>`<option>${c}</option>`).join('')}</select></div>
+        <div class="field" style="flex:1"><label for="nit">Tag</label>
+          <select id="nit"><option value="">None</option><option>Bestseller</option><option>Spicy</option><option>Veg</option></select></div>
+        <div style="align-self:flex-end"><button class="btn btn-primary btn-sm" onclick="QuickBite.restAddItem('${r.id}')">Save item</button></div>
+      </div></div>`:''}
+    ${Object.entries(r.menu).map(([cat,items])=>`
+      <h2 class="menu-cat">${cat} <span class="badge">${items.length}</span></h2>
+      ${items.length?items.map(it=>this.itemRow(r,it,cat)).join(''):'<p class="small muted">No items in this category yet.</p>'}`).join('')}
+    <h2 class="menu-cat">Modifiers (add-ons offered at checkout)</h2>
+    <div class="card">${ADDONS.map(a=>`
+      <label class="row" style="cursor:pointer;padding:8px 0;justify-content:space-between">
+        <span class="row"><input type="checkbox" style="width:auto;min-height:0" ${r.addons.includes(a.id)?'checked':''}
+          onchange="QuickBite.toggleRestAddon('${r.id}','${a.id}')"> <strong>${a.name}</strong></span>
+        <span class="price">+ ${Store.fmt(a.price)}</span></label>`).join('')}</div>`;
+  },
+  itemRow(r,it,cat){
+    if(this.editId===it.id) return `
+      <div class="item-row" style="border-color:var(--primary)">
+        <div class="grow">
+          <div class="row"><div class="field" style="flex:2"><label for="en">Name</label><input id="en" value="${it.name}"></div>
+          <div class="field" style="flex:1"><label for="ep">Price</label><input id="ep" type="number" min="1" value="${it.price}"></div>
+          <div class="field" style="flex:1"><label for="ee">Emoji</label><input id="ee" maxlength="4" value="${it.emoji}"></div></div>
+          <div class="row"><button class="btn btn-primary btn-sm" onclick="QuickBite.restSaveItem('${r.id}','${it.id}')">Save</button>
+          <button class="btn btn-ghost btn-sm" onclick="RestView.editId=null;App.render()">Cancel</button></div>
+        </div></div>`;
+    return `<div class="item-row ${it.available?'':'oos'}">
+      <div class="item-emoji">${it.emoji}</div>
+      <div class="grow"><strong>${it.name}</strong> ${it.tag?`<span class="badge info">${it.tag}</span>`:''}
+        <div class="price">${Store.fmt(it.price)}</div>
+        ${it.available?'':'<span class="badge err">Out of stock</span>'}</div>
+      <button class="btn btn-ghost btn-sm" onclick="RestView.editId='${it.id}';App.render()" aria-label="Edit ${it.name}">Edit</button>
+      <button class="btn ${it.available?'btn-ghost':'btn-primary'} btn-sm" onclick="QuickBite.toggleItem('${r.id}','${it.id}')" aria-label="Toggle availability of ${it.name}">
+        ${it.available?'Out of stock':'Back in stock'}</button></div>`;
+  },
+  renderAnalytics(){
+    const done=this.mine().filter(o=>o.status==='delivered');
+    // revenue grouped by day (last 7 days)
+    const days=[...Array(7)].map((_,k)=>{
+      const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(6-k));
+      const next=d.getTime()+86400000;
+      const rev=done.filter(o=>o.createdAt>=d.getTime()&&o.createdAt<next).reduce((s,o)=>s+o.total,0);
+      return {label:d.toLocaleDateString('en',{weekday:'short'}),rev};
+    });
+    const max=Math.max(...days.map(d=>d.rev),1);
+    // top items by quantity
+    const tally={};
+    this.mine().forEach(o=>o.items.forEach(i=>{ tally[i.name]=(tally[i.name]||0)+i.qty; }));
+    const top=Object.entries(tally).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const maxQ=Math.max(...top.map(t=>t[1]),1);
+    const s=this.stats();
+    return `
+    <div class="stats" style="margin-bottom:18px">
+      <div class="stat"><span class="l">Delivered orders</span><span class="v">${s.orders}</span></div>
+      <div class="stat"><span class="l">Revenue</span><span class="v">${Store.fmt(s.rev)}</span></div>
+      <div class="stat"><span class="l">Avg order value</span><span class="v">${Store.fmt(s.aov)}</span></div>
+      <div class="stat"><span class="l">Rating</span><span class="v">★ ${s.rating}</span></div>
+    </div>
+    <div class="section-t"><h2>Revenue — last 7 days</h2></div>
+    <div class="card">${days.map(d=>`
+      <div class="row" style="margin-bottom:8px"><span class="small muted" style="width:44px">${d.label}</span>
+        <div style="flex:1;height:10px;background:var(--surface2);border-radius:99px;overflow:hidden">
+          <div style="width:${d.rev/max*100}%;height:100%;background:var(--primary);border-radius:99px;transition:width .4s"></div></div>
+        <strong class="small" style="width:90px;text-align:right">${Store.fmt(d.rev)}</strong></div>`).join('')}</div>
+    <div class="section-t"><h2>Top items</h2></div>
+    <div class="card">${top.length?top.map(([name,q])=>`
+      <div class="row" style="margin-bottom:8px"><span class="small" style="flex:1">${name}</span>
+        <div style="flex:1;height:10px;background:var(--surface2);border-radius:99px;overflow:hidden">
+          <div style="width:${q/maxQ*100}%;height:100%;background:var(--accent);border-radius:99px"></div></div>
+        <strong class="small" style="width:60px;text-align:right">×${q}</strong></div>`).join('')
+      :'<p class="small muted">No sales recorded yet.</p>'}</div>`;
   },
   renderPayouts(){
     const s=this.stats(), commission=Math.round(s.rev*0.18);

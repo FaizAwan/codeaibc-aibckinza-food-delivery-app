@@ -6,9 +6,9 @@ const CustomerView = {
   tmpRating:{rest:5,rider:5},
   cuisines(){ const s=new Set(Store.state.restaurants.map(r=>r.cuisine)); return ['All',...[...s].map(c=>c[0].toUpperCase()+c.slice(1))]; },
   tags(){ const s=new Set(); Store.state.restaurants.forEach(r=>Object.values(r.menu).flat().forEach(i=>{ if(i.tag) s.add(i.tag); })); return ['All',...s]; },
-  allItems(){ return Store.state.restaurants.filter(r=>r.status==='Open').flatMap(r=>Object.values(r.menu).flat().map(i=>({r,i}))); },
+  allItems(){ return Store.state.restaurants.filter(r=>r.status==='Open'&&!r.closed).flatMap(r=>Object.values(r.menu).flat().map(i=>({r,i}))); },
   list(){
-    return Store.state.restaurants.filter(r=>r.status==='Open')
+    return Store.state.restaurants.filter(r=>r.status==='Open'&&!r.closed)
       .filter(r=>this.city==='All'||r.city===this.city)
       .filter(r=>!this.ratingMin||r.rating>=this.ratingMin)
       .filter(r=>!this.search||r.name.toLowerCase().includes(this.search.toLowerCase()));
@@ -108,6 +108,8 @@ const CustomerView = {
     const r=Store.restaurant(restId);
     const it=Object.values(r.menu).flat().find(x=>x.id===itemId);
     if(!it) return '';
+    // only the add-ons this restaurant offers (managed from the partner dashboard)
+    const addons=ADDONS.filter(a=>!r.addons||r.addons.includes(a.id));
     const d=this.draft;
     const price=it.price+d.addons.reduce((s,id)=>s+ADDONS.find(a=>a.id===id).price,0);
     return `
@@ -121,10 +123,11 @@ const CustomerView = {
         <div class="chips">${SPICE_LEVELS.map(s=>`<button class="chip" aria-pressed="${d.spice===s}"
           onclick="CustomerView.syncNote();CustomerView.draft.spice='${s}';App.render()">${s}</button>`).join('')}</div>
         <h3 class="menu-cat">Add-ons</h3>
-        ${ADDONS.map(a=>`<label class="item-row" style="cursor:pointer">
+        ${addons.length?addons.map(a=>`<label class="item-row" style="cursor:pointer">
           <input type="checkbox" style="width:auto;min-height:0" ${d.addons.includes(a.id)?'checked':''}
             onchange="CustomerView.syncNote();CustomerView.toggleAddon('${a.id}');App.render()">
-          <div class="grow"><strong>${a.name}</strong></div><span class="price">+ ${Store.fmt(a.price)}</span></label>`).join('')}
+          <div class="grow"><strong>${a.name}</strong></div><span class="price">+ ${Store.fmt(a.price)}</span></label>`).join('')
+          :'<p class="small muted">This restaurant offers no add-ons.</p>'}
         <div class="field" style="margin-top:12px"><label for="note">Special instructions</label>
           <input id="note" placeholder="Less oil, no onions, pack separately…" value="${d.note}"></div>
         <div class="divider"></div>
