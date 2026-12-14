@@ -31,6 +31,7 @@ App.go = function(v,guest){
   if(guest!==undefined) App.guest=!!guest;
   App.view=v; CustomerView.cartOpen=false; CustomerView.checkout=false;
   CustomerView.detail=null; CustomerView.chatOpen=false;
+  RiderView.chatOpen=false;
   window.scrollTo(0,0); App.render();
 };
 
@@ -167,6 +168,7 @@ const QuickBite = {
     Store.toggleItemAvail(restId,itemId);
     this.toast('Availability updated','ok'); App.render();
   },
+  // ---- rider actions ----
   toggleOnline(){
     const r=Store.rider('rd1'); r.online=!r.online;
     Store.log('rider_'+(r.online?'online':'offline'),'rd1'); Store.emit('rider');
@@ -177,12 +179,41 @@ const QuickBite = {
     else this.toast('Offer expired','err');
   },
   declineOffer(id){ delete Store.state.riderOffers[id]; Store.emit('rider'); this.toast('Offer declined'); App.render(); },
+  // masked call: real apps proxy through Twilio/connectors so numbers stay hidden
+  callCustomer(id){
+    this.toast('📞 Connecting masked call for '+id+' … both numbers stay hidden','ok');
+  },
+  captureProof(id){
+    RiderView.proof[id]=Object.assign({photo:false},RiderView.proof[id],{photo:true});
+    const o=Store.order(id); if(o) o.proofPhoto=true;
+    Store.emit('rider');
+    this.toast('📷 Photo proof captured for '+id,'ok'); App.render();
+  },
   completeDelivery(id){
     const val=document.getElementById('otp').value.trim();
     const o=Store.order(id);
     if(val!==o.otp){ this.toast('Wrong OTP — ask the customer again','err'); return; }
-    Store.transition(id,'delivered'); this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added 🎉','ok'); App.render();
+    if(!o.proofPhoto){ this.toast('Photo proof is required before completing delivery','err'); return; }
+    Store.transition(id,'delivered');
+    this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added 🎉','ok'); App.render();
   },
+  settleCash(){
+    const rec=Store.settleCash('rd1');
+    if(rec) this.toast('Cash '+Store.fmt(rec.amount)+' handed over — logged ✅','ok');
+    else this.toast('Nothing to settle','err');
+    App.render();
+  },
+  riderChatSend(){
+    const el=document.getElementById('rchatin'); if(!el) return;
+    const txt=el.value.trim(); if(!txt) return;
+    const rv=RiderView;
+    rv.chatMsgs.push({me:true,t:txt});
+    const reply='Shukriya! I\u2019m at the gate — please share the OTP when you collect. 🙏';
+    el.value='';
+    App.render();
+    setTimeout(()=>{ rv.chatMsgs.push({me:false,t:reply}); if(rv.chatOpen) App.render(); },700);
+  },
+  // ---- customer post-order ----
   submitRating(orderId){
     const r=CustomerView.tmpRating;
     Store.addRating(orderId,r.rest,r.rider,0);
@@ -195,7 +226,7 @@ const QuickBite = {
     o.items.forEach(i=>{
       const live=Object.values(r.menu).flat().find(m=>m.name===i.name);
       Store.state.cart.items.push({key:i.name+'|reorder',id:live?live.id:i.name,name:i.name,
-        emoji:i.emoji||'🍽️',unit:i.price,qty:i.qty,spice:null,addons:[],note:''});
+        emoji:i.emoji||'🍽️',unit:i.price,qty:i.qty,spice:i.spice||null,addons:i.addons||[],note:i.note||''});
     });
     CustomerView.trackingId=null;
     this.toast('Items added back to your cart 🛒','ok'); App.render();

@@ -8,13 +8,15 @@ const Store = {
       this.state = {
         restaurants: RESTAURANTS, riders: RIDERS, orders: SEED_ORDERS,
         promos: PROMOS, cart:null, session:null,
-        riderOffers:{}, audit:[], addresses:JSON.parse(JSON.stringify(ADDRESSES)), ratings:[]
+        riderOffers:{}, audit:[], addresses:JSON.parse(JSON.stringify(ADDRESSES)), ratings:[],
+        settlements:[]
       };
       this.save();
     }
     // migrate older saved states so new fields always exist
     if(!this.state.addresses) this.state.addresses=JSON.parse(JSON.stringify(ADDRESSES));
     if(!this.state.ratings) this.state.ratings=[];
+    if(!this.state.settlements) this.state.settlements=[];
     // restaurant-level ops fields (owner open/close, prep time, offered modifiers)
     this.state.restaurants.forEach(r=>{
       if(r.prepMinutes===undefined) r.prepMinutes=15;
@@ -41,7 +43,7 @@ const Store = {
   setOpen(restId,open){
     const r=this.restaurant(restId); if(!r) return;
     r.closed=!open; this.log('store_'+(open?'opened':'closed'),restId);
-    this.emit('store'); 
+    this.emit('store');
   },
   setPrep(restId,min){
     const r=this.restaurant(restId); if(!r) return;
@@ -129,6 +131,8 @@ const Store = {
     const o={id,restaurantId:payload.restId,customer:payload.customer,address:payload.address,
       items,...payload.totals,
       payment:payload.payment,sched:payload.sched||'ASAP',instructions:payload.instructions||'',
+      // simulated haversine distance (km) — real backend computes it from pinned coordinates
+      distanceKm:+(2.2+Math.random()*4).toFixed(1),
       status:'placed',riderId:null,createdAt:Date.now(),
       otp:String(Math.floor(1000+Math.random()*9999)),events:[['placed',Date.now()]]};
     this.state.orders.unshift(o);
@@ -152,12 +156,31 @@ const Store = {
     delete this.state.riderOffers[orderId];
     return this.transition(orderId,'assigned',{riderId,riderPayout:off.payout});
   },
-  // dual rating (restaurant + rider) stored per order
+  // dual rating (restaurant + rider) stored per order; tip goes to the rider's wallet
   addRating(orderId,restStars,riderStars,tip){
     this.state.ratings.push({orderId,restStars,riderStars,tip:tip||0,at:Date.now()});
-    this.log('order_rated',orderId); this.emit('ratings');
+    const o=this.order(orderId);
+    if(tip&&o&&o.riderId){ const r=this.rider(o.riderId); if(r) r.earnings+=tip; }
+    this.log('order_rated',orderId+(tip?' (tip '+tip+')':'')); this.emit('ratings');
   },
   ratingFor(orderId){ return this.state.ratings.find(r=>r.orderId===orderId)||null; },
+
+  // ---- rider wallet: COD cash-in-hand settlement ----
+  // delivered COD orders for a rider that haven't been handed over yet
+  cashInHand(riderId){
+    return this.state.orders.filter(o=>o.riderId===riderId&&o.status==='delivered'
+      &&o.payment==='COD'&&!o.settled);
+  },
+  settleCash(riderId){
+    const open=this.cashInHand(riderId); if(!open.length) return null;
+    const amount=open.reduce((s,o)=>s+o.total,0);
+    open.forEach(o=>{ o.settled=true; });
+    const rec={id:'ST-'+Date.now().toString().slice(-5),riderId,amount,orders:open.map(o=>o.id),at:Date.now()};
+    this.state.settlements.unshift(rec);
+    this.log('cash_settled',riderId+' · '+amount);
+    this.emit('settlement');
+    return rec;
+  },
   // demo seed events carry minute offsets -> timestamps
   normaliseEvents(){
     this.state.orders.forEach(o=>{ o.events=o.events.map(e=>Array.isArray(e)&&typeof e[1]==='number'&&e[1]<3600000?[e[0],Date.now()+e[1]*60000]:e); });
