@@ -55,19 +55,19 @@ const CustomerView = {
       <p class="muted" style="margin:6px 0 18px">Delivering across Karachi, Lahore & Islamabad in 30 minutes on average.</p>
       ${this.guestBanner()}
       <div class="field"><label for="q">Search restaurants & dishes</label>
-        <input id="q" type="search" placeholder="Try “biryani”, “zinger”, “karahi”…" value="${this.search}" oninput="CustomerView.search=this.value;App.render()"></div>
+        <input id="q" type="search" placeholder="Try “biryani”, “zinger”, “karahi”…" value="${this.search}" oninput="QuickBite.searchInput(this.value)"></div>
       <div class="chips" role="tablist" aria-label="City filter">
-        ${this.cities.map(c=>`<button class="chip" aria-pressed="${this.city===c}" onclick="CustomerView.city='${c}';App.render()">${c}</button>`).join('')}
+        ${this.cities.map(c=>`<button class="chip" aria-pressed="${this.city===c}" onclick="CustomerView.city='${c}';App.renderContent()">${c}</button>`).join('')}
       </div>
       <div class="chips" aria-label="Filters">
-        <button class="chip" aria-pressed="${this.ratingMin===4.5}" onclick="CustomerView.ratingMin=this.ratingMin?0:4.5;App.render()"><i data-lucide="star"></i> 4.5+</button>
-        ${this.tags().map(t=>`<button class="chip" aria-pressed="${this.tagFilter===t}" onclick="CustomerView.tagFilter='${t}';App.render()">${t==='All'?'All tags':t}</button>`).join('')}
+        <button class="chip" aria-pressed="${this.ratingMin===4.5}" onclick="CustomerView.ratingMin=this.ratingMin?0:4.5;App.renderContent()"><i data-lucide="star"></i> 4.5+</button>
+        ${this.tags().map(t=>`<button class="chip" aria-pressed="${this.tagFilter===t}" onclick="CustomerView.tagFilter='${t}';App.renderContent()">${t==='All'?'All tags':t}</button>`).join('')}
       </div>
       ${dishes.length?`<div class="section-t"><h2>Dishes matching “${this.search}”</h2><span class="badge info">${dishes.length} found</span></div>
         ${dishes.map(({r,i})=>this.dishRow(r,i)).join('')}`:''}
       <div class="section-t"><h2>Nearby restaurants</h2><span class="badge info">${open.length} open now</span></div>
       ${open.length? `<div class="grid-rest">${open.map((r,idx)=>`
-        <button class="rest-card" onclick="CustomerView.activeRest='${r.id}';App.render()" aria-label="Open ${r.name}">
+        <button class="rest-card" onclick="CustomerView.activeRest='${r.id}';App.renderContent()" aria-label="Open ${r.name}">
           <div class="rest-hero">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant in '+r.city,
             w:600,h:340,eager:idx<2,
             sizes:'(max-width:600px) 90vw, 320px'})}</div>
@@ -94,18 +94,18 @@ const CustomerView = {
     const r=Store.restaurant(this.activeRest);
     return `
     <div class="wrap page">
-      <button class="btn btn-ghost btn-sm" onclick="CustomerView.activeRest=null;App.render()">← All restaurants</button>
+      <button class="btn btn-ghost btn-sm" onclick="CustomerView.activeRest=null;App.renderContent()">← All restaurants</button>
       <div class="section-t"><div><h1>${r.name}</h1><p class="muted small">${cuisineIcon(r.cuisine)} ${r.cuisine} · ${r.city} · <span class="rating-ic"><i data-lucide="star"></i> ${r.rating}</span> · ${r.eta} min</p></div></div>
       ${Object.entries(r.menu).map(([cat,items])=>`
         <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes at '+r.name,w:80,h:80,cls:'cat-thumb',sizes:'40px'}):''}${cat}</h2>
-        ${items.map(it=>`
+        ${items.length?items.map(it=>`
           <div class="item-row ${it.available?'':'oos'}">
             ${foodPic({img:it.image,alt:it.name+' at '+r.name,w:160,h:160,cls:'item-thumb',sizes:'80px'})}
             <div class="grow"><strong>${it.name}</strong> ${it.tag?`<span class="badge info">${it.tag}</span>`:''}
               <div class="price">${Store.fmt(it.price)}</div>
               ${it.available?'':'<span class="badge err">Out of stock</span>'}</div>
             ${it.available?`<button class="btn btn-primary btn-sm" onclick="QuickBite.openItem('${r.id}','${it.id}')" aria-label="Customise ${it.name}">Customise +</button>`:''}
-          </div>`).join('')}`).join('')}
+          </div>`).join(''):'<p class="small muted">No items in this category yet.</p>'}`).join('')}
       ${this.cartBar()}
     </div>`;
   },
@@ -124,18 +124,18 @@ const CustomerView = {
     const price=it.price+d.addons.reduce((s,id)=>s+ADDONS.find(a=>a.id===id).price,0);
     return `
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Customise ${it.name}">
-      <button class="scrim" onclick="CustomerView.detail=null;App.render()" aria-label="Close"></button>
+      <button class="scrim" onclick="CustomerView.detail=null;App.renderContent()" aria-label="Close"></button>
       <div class="panel">
         ${foodPic({img:it.image,alt:it.name+' — '+r.name,w:800,h:450,cls:'detail-hero',eager:true,sizes:'440px'})}
         <div class="row"><div class="grow"><h2>${it.name}</h2><p class="small muted">${r.name} · ${r.eta} min</p></div>
-          <button class="icon-btn" onclick="CustomerView.detail=null;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
+          <button class="icon-btn" onclick="CustomerView.detail=null;App.renderContent()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <h3 class="menu-cat">Spice level</h3>
         <div class="chips">${SPICE_LEVELS.map(s=>`<button class="chip" aria-pressed="${d.spice===s}"
-          onclick="CustomerView.syncNote();CustomerView.draft.spice='${s}';App.render()">${s}</button>`).join('')}</div>
+          onclick="CustomerView.syncNote();CustomerView.draft.spice='${s}';App.renderContent()">${s}</button>`).join('')}</div>
         <h3 class="menu-cat">Add-ons</h3>
         ${addons.length?addons.map(a=>`<label class="item-row" style="cursor:pointer">
           <input type="checkbox" style="width:auto;min-height:0" ${d.addons.includes(a.id)?'checked':''}
-            onchange="CustomerView.syncNote();CustomerView.toggleAddon('${a.id}');App.render()">
+            onchange="CustomerView.syncNote();CustomerView.toggleAddon('${a.id}');App.renderContent()">
           <div class="grow"><strong>${a.name}</strong></div><span class="price">+ ${Store.fmt(a.price)}</span></label>`).join('')
           :'<p class="small muted">This restaurant offers no add-ons.</p>'}
         <div class="field" style="margin-top:12px"><label for="note">Special instructions</label>
@@ -155,7 +155,7 @@ const CustomerView = {
   cartBar(){
     const c=Store.state.cart; if(!c) return '';
     const t=Store.totals();
-    return `<button class="cartbar" onclick="CustomerView.cartOpen=true;App.render()" aria-label="Open cart, ${this.cartCount()} items">
+    return `<button class="cartbar" onclick="CustomerView.cartOpen=true;App.renderContent()" aria-label="Open cart, ${this.cartCount()} items">
       <span class="badge" style="background:rgba(255,255,255,.2);border:0;color:#fff">${this.cartCount()} items</span>
       <strong style="flex:1">View cart · ${Store.fmt(t.total)}</strong><i data-lucide="chevron-right"></i></button>`;
   },
@@ -167,23 +167,24 @@ const CustomerView = {
     const safe=k=>k.replace(/['"\\]/g,'');
     return `
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Cart">
-      <button class="scrim" onclick="CustomerView.cartOpen=false;App.render()" aria-label="Close cart"></button>
+      <button class="scrim" onclick="CustomerView.cartOpen=false;App.renderContent()" aria-label="Close cart"></button>
       <div class="panel">
-        <div class="row"><h2 style="flex:1">Your cart</h2><button class="icon-btn" onclick="CustomerView.cartOpen=false;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
+        <div class="row"><h2 style="flex:1">Your cart</h2><button class="icon-btn" onclick="CustomerView.cartOpen=false;App.renderContent()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <p class="muted small">From ${r.name} · ${r.eta} min</p><div class="divider"></div>
-        ${c.items.map(i=>`<div class="item-row">
+        ${c.items.length?c.items.map(i=>`<div class="item-row">
           ${foodPic({img:i.image,alt:i.name,w:120,h:120,cls:'item-thumb',sizes:'64px'})}
           <div class="grow"><strong>${i.name}</strong>
             <div class="small muted">${[i.spice?'Spice: '+i.spice:null,...(i.addons||[]).map(a=>'Add-on: '+a),i.note?'Note: '+i.note:null].filter(Boolean).join(' · ')||'Standard'}</div>
             <div class="price">${Store.fmt(i.unit*i.qty)}</div></div>
-          <span class="qty"><button onclick="Store.setQty('${safe(i.key)}',-1)" aria-label="Decrease">−</button>${i.qty}<button onclick="Store.setQty('${safe(i.key)}',1)" aria-label="Increase">+</button></span></div>`).join('')}
+          <span class="qty"><button onclick="Store.setQty('${safe(i.key)}',-1)" aria-label="Decrease">−</button>${i.qty}<button onclick="Store.setQty('${safe(i.key)}',1)" aria-label="Increase">+</button></span></div>`).join('')
+          :'<p class="small muted">Your cart is empty.</p>'}
         <div class="field" style="margin-top:14px"><label for="promo">Promo code</label>
           <div class="row"><input id="promo" placeholder="QUICK10" style="flex:1">
-          <button class="btn btn-ghost btn-sm" onclick="const res=Store.applyPromo(document.getElementById('promo').value);QuickBite.toast(res.msg||(res.ok?'Promo applied':''),res.ok?'ok':'err');App.render()">Apply</button></div></div>
+          <button class="btn btn-ghost btn-sm" onclick="const res=Store.applyPromo(document.getElementById('promo').value);QuickBite.toast(res.msg||(res.ok?'Promo applied':''),res.ok?'ok':'err');App.renderContent()">Apply</button></div></div>
         <div class="divider"></div>
         ${[['Subtotal',t.subtotal],['Discount',t.disc?'−'+t.disc:null],['Delivery fee',t.fee],['Tax (5%)',t.tax],['Total',t.total]].filter(x=>x[1]!==null)
           .map(([l,v],i,arr)=>`<div class="row" style="justify-content:space-between;${i===arr.length-1?'font-weight:700;font-size:1.05rem':''}"><span class="${i===arr.length-1?'':'muted'}">${l}</span><span>${Store.fmt(v)}</span></div>`).join('')}
-        <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="CustomerView.cartOpen=false;CustomerView.checkout=true;App.render()">Checkout <i data-lucide="arrow-right"></i></button>
+        <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="CustomerView.cartOpen=false;CustomerView.checkout=true;App.renderContent()">Checkout <i data-lucide="arrow-right"></i></button>
       </div></div>`;
   },
 
@@ -195,7 +196,7 @@ const CustomerView = {
       <button class="btn btn-primary btn-block" onclick="App.guest=false;App.go('login')">Log in / Sign up</button></div></div>`;
     return `
     <div class="wrap page" style="max-width:640px">
-      <button class="btn btn-ghost btn-sm" onclick="CustomerView.checkout=false;App.render()">← Back</button>
+      <button class="btn btn-ghost btn-sm" onclick="CustomerView.checkout=false;App.renderContent()">← Back</button>
       <h1 style="margin:12px 0 18px">Checkout</h1>
       <form onsubmit="QuickBite.place(event)">
         <div class="field"><label for="addr">Delivery address</label>
@@ -205,8 +206,8 @@ const CustomerView = {
           <div class="field"><label for="alab">Label</label><input id="alab" placeholder="Home, Work, Gym…"></div>
           <div class="field"><label for="atxt">Full address</label><input id="atxt" placeholder="House / street / area, city"></div>
           <div class="row"><button type="button" class="btn btn-primary btn-sm" onclick="QuickBite.saveAddress()">Save address</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="CustomerView.addAddr=false;App.render()">Cancel</button></div>
-        </div>`:`<button type="button" class="btn btn-ghost btn-sm" style="margin:-6px 0 14px" onclick="CustomerView.addAddr=true;App.render()"><i data-lucide="plus"></i> Add new address</button>`}
+          <button type="button" class="btn btn-ghost btn-sm" onclick="CustomerView.addAddr=false;App.renderContent()">Cancel</button></div>
+        </div>`:`<button type="button" class="btn btn-ghost btn-sm" style="margin:-6px 0 14px" onclick="CustomerView.addAddr=true;App.renderContent()"><i data-lucide="plus"></i> Add new address</button>`}
         <div class="field"><label for="sched">Delivery time</label>
           <select id="sched"><option>ASAP (30–40 min)</option><option>Schedule +30 min</option><option>Schedule +1 hour</option><option>Tonight 8:00 PM</option></select></div>
         <div class="field"><label for="instr">Delivery instructions (optional)</label>
@@ -263,26 +264,26 @@ const CustomerView = {
           <p class="small muted" style="margin-top:6px">Restaurant</p>
           <div class="row" role="radiogroup" aria-label="Rate restaurant">${[1,2,3,4,5].map(n=>`
             <button class="icon-btn" style="color:${n<=this.tmpRating.rest?'var(--accent-deep)':'var(--border-strong)'}" aria-label="${n} stars for restaurant"
-              onclick="CustomerView.tmpRating.rest=${n};App.render()"><i data-lucide="star"></i></button>`).join('')}</div>
+              onclick="CustomerView.tmpRating.rest=${n};App.renderContent()"><i data-lucide="star"></i></button>`).join('')}</div>
           <p class="small muted" style="margin-top:8px">Rider ${rider?rider.name:''}</p>
           <div class="row" role="radiogroup" aria-label="Rate rider">${[1,2,3,4,5].map(n=>`
             <button class="icon-btn" style="color:${n<=this.tmpRating.rider?'var(--accent-deep)':'var(--border-strong)'}" aria-label="${n} stars for rider"
-              onclick="CustomerView.tmpRating.rider=${n};App.render()"><i data-lucide="star"></i></button>`).join('')}</div>
+              onclick="CustomerView.tmpRating.rider=${n};App.renderContent()"><i data-lucide="star"></i></button>`).join('')}</div>
           <div class="row" style="margin-top:12px">
             <button class="btn btn-primary btn-sm" onclick="QuickBite.submitRating('${o.id}')">Submit rating</button>
             <button class="btn btn-ghost btn-sm" onclick="QuickBite.toast('Tip of Rs 100 sent to rider','ok')">Tip Rs 100</button>
             <button class="btn btn-ghost btn-sm" onclick="QuickBite.reorder('${o.id}')"><i data-lucide="rotate-ccw"></i> Reorder</button></div></div>`)
-      :`<button class="btn btn-ghost btn-block" style="margin-top:16px" onclick="CustomerView.trackingId=null;App.render()">Back to home</button>`}
-      <button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="CustomerView.chatOpen=true;App.render()"><i data-lucide="message-circle"></i> Support chat</button>
+      :`<button class="btn btn-ghost btn-block" style="margin-top:16px" onclick="CustomerView.trackingId=null;App.renderContent()">Back to home</button>`}
+      <button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="CustomerView.chatOpen=true;App.renderContent()"><i data-lucide="message-circle"></i> Support chat</button>
     </div>`;
   },
 
   renderChat(){
     return `
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Support chat">
-      <button class="scrim" onclick="CustomerView.chatOpen=false;App.render()" aria-label="Close chat"></button>
+      <button class="scrim" onclick="CustomerView.chatOpen=false;App.renderContent()" aria-label="Close chat"></button>
       <div class="panel">
-        <div class="row"><h2 style="flex:1">Support chat</h2><button class="icon-btn" onclick="CustomerView.chatOpen=false;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
+        <div class="row"><h2 style="flex:1">Support chat</h2><button class="icon-btn" onclick="CustomerView.chatOpen=false;App.renderContent()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <p class="small muted">FreshFleet Help · usually replies in 2 min</p><div class="divider"></div>
         <div id="chatlog" style="display:grid;gap:10px;min-height:200px;align-content:start">
           ${this.chatMsgs.map(m=>`<div class="small" style="max-width:85%;padding:10px 14px;border-radius:14px;${m.me

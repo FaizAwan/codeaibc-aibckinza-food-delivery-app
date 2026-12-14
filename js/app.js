@@ -13,15 +13,31 @@ App.logo = function(size){
   </svg>`;
 };
 
+// FULL render: shell (topbar) + active view content. Used on view switches only.
 App.render = function(){
   const root=document.getElementById('app');
   if(App.view==='login'){ root.innerHTML=App.loginScreen(); }
   else{
-    const v=App.routes[App.view];
-    root.innerHTML= App.shell(v.render());
+    root.innerHTML= App.shell(`<div id="view" class="view-fade">${App.routes[App.view].render()}</div>`);
   }
   if(window.lucide) lucide.createIcons();
   if(App.view==='rider') RiderView.startCountdown();
+};
+
+// TARGETED render: updates only the active view's content node — the topbar,
+// focus and scroll position stay untouched. Used for all store-driven updates.
+App.renderContent = function(){
+  const el=document.getElementById('view');
+  if(!el || App.view==='login'){ App.render(); return; }
+  el.innerHTML=App.routes[App.view].render();
+  if(window.lucide) lucide.createIcons();
+  if(App.view==='rider') RiderView.startCountdown();
+};
+
+// screen-reader announcer for state changes (order confirmed, status changed…)
+App.announce = function(msg){
+  const live=document.getElementById('live');
+  if(live){ live.textContent=''; requestAnimationFrame(()=>{ live.textContent=msg; }); }
 };
 
 App.shell = function(content){
@@ -34,7 +50,8 @@ App.shell = function(content){
       ${Object.entries(names).map(([k,n])=>`<button class="chip" aria-pressed="${App.view===k}" onclick="App.go('${k}')">${n.replace(' App','').replace(' Dashboard','').replace(' Super','')}</button>`).join('')}
     </nav>
     <button class="icon-btn" onclick="App.go('login')" aria-label="Log out"><i data-lucide="log-out"></i></button>
-  </div></header>${content}`;
+  </div></header>
+  <div id="live" aria-live="polite" class="sr-only"></div>${content}`;
 };
 
 App.go = function(v,guest){
@@ -94,11 +111,17 @@ const QuickBite = {
     try{ const u=new URL(url); return u.protocol==='http:'||u.protocol==='https:'; }
     catch(e){ return false; }
   },
+  // debounced search: typing re-renders only after the user pauses (250ms)
+  searchInput(val){
+    CustomerView.search=val;
+    clearTimeout(this._searchTimer);
+    this._searchTimer=setTimeout(()=>App.renderContent(),250);
+  },
   // open the item customisation modal
   openItem(restId,itemId){
     CustomerView.detail={restId,itemId};
     CustomerView.draft={spice:'Medium',addons:[],note:''};
-    App.render();
+    App.renderContent();
   },
   confirmAdd(restId,itemId){
     const r=Store.restaurant(restId);
@@ -110,7 +133,7 @@ const QuickBite = {
     }
     Store.addToCart(restId,it,{spice:d.spice,addons:d.addons.map(id=>ADDONS.find(a=>a.id===id)),note});
     CustomerView.detail=null;
-    this.toast(it.name+' added to cart','ok'); App.render();
+    this.toast(it.name+' added to cart','ok'); App.renderContent();
   },
   saveAddress(){
     const label=(document.getElementById('alab')||{}).value||'Other';
@@ -118,7 +141,7 @@ const QuickBite = {
     if(!text.trim()){ this.toast('Please enter the full address','err'); return; }
     Store.addAddress(label,text.trim());
     CustomerView.addAddr=false;
-    this.toast('Address saved','ok'); App.render();
+    this.toast('Address saved','ok'); App.renderContent();
   },
   place(e){
     e.preventDefault();
@@ -133,10 +156,15 @@ const QuickBite = {
       payment:document.getElementById('pay').value, totals:t});
     CustomerView.checkout=false; CustomerView.trackingId=o.id;
     this.toast('Order '+o.id+' placed! Restaurant notified','ok');
+    App.announce('Order '+o.id+' confirmed. You can track it live now.');
     App.render();
   },
   advance(id,to){
-    if(Store.transition(id,to)){ this.toast('Order '+id+' → '+to.replace('_',' '),'ok'); App.render(); }
+    if(Store.transition(id,to)){
+      this.toast('Order '+id+' → '+to.replace('_',' '),'ok');
+      App.announce('Order '+id+' is now '+to.replace('_',' '));
+      App.renderContent();
+    }
   },
   reject(id){
     const o=Store.order(id); if(!o) return;
@@ -144,23 +172,25 @@ const QuickBite = {
     if(reason===null) return;
     o.status='rejected'; o.events.push(['rejected',Date.now()]); o.rejectReason=reason;
     Store.log('order_rejected',id+' ('+reason+')');
-    Store.emit('order:update',o); this.toast('Order '+id+' rejected','err'); App.render();
+    Store.emit('order:update',o); this.toast('Order '+id+' rejected','err');
+    App.announce('Order '+id+' was rejected');
+    App.renderContent();
   },
   // ---- restaurant partner actions ----
   toggleStoreOpen(restId){
     const r=Store.restaurant(restId);
     Store.setOpen(restId,r.closed); // closed=true -> open it
-    this.toast(r.closed?'Store is open — accepting orders':'Store closed — hidden from customers','ok'); App.render();
+    this.toast(r.closed?'Store is open — accepting orders':'Store closed — hidden from customers','ok'); App.renderContent();
   },
   restSetPrep(restId,val){
     Store.setPrep(restId,val);
-    this.toast('Base prep time set to '+Store.restaurant(restId).prepMinutes+' min','ok'); App.render();
+    this.toast('Base prep time set to '+Store.restaurant(restId).prepMinutes+' min','ok'); App.renderContent();
   },
   restAddCategory(restId,name){
     if(!name||!name.trim()){ this.toast('Enter a category name','err'); return; }
     if(Store.addCategory(restId,name)){ RestView.addCat=false; this.toast('Category "'+name.trim()+'" created','ok'); }
     else this.toast('Category already exists or is invalid','err');
-    App.render();
+    App.renderContent();
   },
   restAddItem(restId){
     const data={name:document.getElementById('nin').value,price:document.getElementById('nip').value,
@@ -174,7 +204,7 @@ const QuickBite = {
     if(Store.addMenuItem(restId,cat,data)){
       RestView.adding=false; this.toast(data.name.trim()+' added to '+cat,'ok');
     } else this.toast('Could not save item','err');
-    App.render();
+    App.renderContent();
   },
   restSaveItem(restId,itemId){
     const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value,
@@ -184,27 +214,27 @@ const QuickBite = {
     }
     if(Store.updateMenuItem(restId,itemId,fields)){ RestView.editId=null; this.toast('Item updated','ok'); }
     else this.toast('Price must be above 0','err');
-    App.render();
+    App.renderContent();
   },
   toggleRestAddon(restId,addonId){
     Store.toggleAddon(restId,addonId);
-    this.toast('Modifier availability updated','ok'); App.render();
+    this.toast('Modifier availability updated','ok'); App.renderContent();
   },
   toggleItem(restId,itemId){
     Store.toggleItemAvail(restId,itemId);
-    this.toast('Availability updated','ok'); App.render();
+    this.toast('Availability updated','ok'); App.renderContent();
   },
   // ---- rider actions ----
   toggleOnline(){
     const r=Store.rider('rd1'); r.online=!r.online;
     Store.log('rider_'+(r.online?'online':'offline'),'rd1'); Store.emit('rider');
-    this.toast(r.online?'You are online — offers incoming':'You are offline','ok'); App.render();
+    this.toast(r.online?'You are online — offers incoming':'You are offline','ok'); App.renderContent();
   },
   acceptOffer(id){
-    if(Store.acceptOffer(id,'rd1')){ this.toast('Offer accepted — head to the restaurant!','ok'); App.render(); }
+    if(Store.acceptOffer(id,'rd1')){ this.toast('Offer accepted — head to the restaurant!','ok'); App.renderContent(); }
     else this.toast('Offer expired','err');
   },
-  declineOffer(id){ delete Store.state.riderOffers[id]; Store.emit('rider'); this.toast('Offer declined'); App.render(); },
+  declineOffer(id){ delete Store.state.riderOffers[id]; Store.emit('rider'); this.toast('Offer declined'); App.renderContent(); },
   // masked call: real apps proxy through Twilio/connectors so numbers stay hidden
   callCustomer(id){
     this.toast('Connecting masked call for '+id+' … both numbers stay hidden','ok');
@@ -213,7 +243,7 @@ const QuickBite = {
     RiderView.proof[id]=Object.assign({photo:false},RiderView.proof[id],{photo:true});
     const o=Store.order(id); if(o) o.proofPhoto=true;
     Store.emit('rider');
-    this.toast('Photo proof captured for '+id,'ok'); App.render();
+    this.toast('Photo proof captured for '+id,'ok'); App.renderContent();
   },
   completeDelivery(id){
     const val=document.getElementById('otp').value.trim();
@@ -221,13 +251,15 @@ const QuickBite = {
     if(val!==o.otp){ this.toast('Wrong OTP — ask the customer again','err'); return; }
     if(!o.proofPhoto){ this.toast('Photo proof is required before completing delivery','err'); return; }
     Store.transition(id,'delivered');
-    this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added','ok'); App.render();
+    this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added','ok');
+    App.announce('Delivery complete. '+o.id+' has been delivered.');
+    App.renderContent();
   },
   settleCash(){
     const rec=Store.settleCash('rd1');
     if(rec) this.toast('Cash '+Store.fmt(rec.amount)+' handed over — logged','ok');
     else this.toast('Nothing to settle','err');
-    App.render();
+    App.renderContent();
   },
   riderChatSend(){
     const el=document.getElementById('rchatin'); if(!el) return;
@@ -236,14 +268,14 @@ const QuickBite = {
     rv.chatMsgs.push({me:true,t:txt});
     const reply='Shukriya! I\u2019m at the gate — please share the OTP when you collect.';
     el.value='';
-    App.render();
-    setTimeout(()=>{ rv.chatMsgs.push({me:false,t:reply}); if(rv.chatOpen) App.render(); },700);
+    App.renderContent();
+    setTimeout(()=>{ rv.chatMsgs.push({me:false,t:reply}); if(rv.chatOpen) App.renderContent(); },700);
   },
   // ---- customer post-order ----
   submitRating(orderId){
     const r=CustomerView.tmpRating;
     Store.addRating(orderId,r.rest,r.rider,0);
-    this.toast('Rating submitted — thank you!','ok'); App.render();
+    this.toast('Rating submitted — thank you!','ok'); App.renderContent();
   },
   reorder(orderId){
     const o=Store.order(orderId); if(!o) return;
@@ -266,42 +298,42 @@ const QuickBite = {
       : txt.toLowerCase().includes('late') ? 'Sorry for the wait! Your order is prioritised — the kitchen has been pinged.'
       : 'Thanks for reaching out! A FreshFleet agent will reply within 2 minutes. Meanwhile, how else can I help?';
     el.value='';
-    App.render();
-    setTimeout(()=>{ cv.chatMsgs.push({me:false,t:reply}); if(cv.chatOpen) App.render(); },700);
+    App.renderContent();
+    setTimeout(()=>{ cv.chatMsgs.push({me:false,t:reply}); if(cv.chatOpen) App.renderContent(); },700);
   },
   toggleRest(id){
     const r=Store.restaurant(id); r.status=r.status==='Open'?'Suspended':'Open';
     Store.log('restaurant_'+r.status.toLowerCase(),id); Store.emit('admin');
-    this.toast(r.name+' is now '+r.status, r.status==='Open'?'ok':'err'); App.render();
+    this.toast(r.name+' is now '+r.status, r.status==='Open'?'ok':'err'); App.renderContent();
   },
   toggleRider(id){
     const r=Store.rider(id); r.online=!r.online; Store.emit('admin');
-    this.toast(r.name+' set '+(r.online?'online':'offline'),'ok'); App.render();
+    this.toast(r.name+' set '+(r.online?'online':'offline'),'ok'); App.renderContent();
   },
   // ---- super admin actions ----
   adminSetCommission(restId){
     const v=+document.getElementById('com_'+restId).value;
     if(!(v>=0&&v<=40)){ this.toast('Commission must be 0–40%','err'); return; }
     Store.setCommission(restId,v);
-    this.toast('Commission set to '+v+'%','ok'); App.render();
+    this.toast('Commission set to '+v+'%','ok'); App.renderContent();
   },
   adminSetZone(city){
     const raw=document.getElementById('zone_'+city).value.trim();
     if(raw!==''&&!(+raw>=0)){ this.toast('Zone fee must be 0 or more','err'); return; }
     Store.setZoneFee(city,raw===''?null:+raw);
-    this.toast(raw===''?city+': using restaurant default fees':city+' zone fee set to '+Store.fmt(+raw),'ok'); App.render();
+    this.toast(raw===''?city+': using restaurant default fees':city+' zone fee set to '+Store.fmt(+raw),'ok'); App.renderContent();
   },
   adminSurge(){
     const city=document.getElementById('surgecity').value;
     const mult=+document.getElementById('surgemult').value;
     if(!(mult>=1&&mult<=3)){ this.toast('Multiplier must be between 1 and 3','err'); return; }
     Store.setSurge(city,mult);
-    this.toast('Surge config saved: '+city+' ×'+mult,'ok'); App.render();
+    this.toast('Surge config saved: '+city+' ×'+mult,'ok'); App.renderContent();
   },
   adminSurgeToggle(){
     Store.toggleSurge();
     const s=Store.state.surge;
-    this.toast(s.on?'Surge ACTIVE in '+s.city+' — delivery fees ×'+s.mult:'Surge deactivated',s.on?'err':'ok'); App.render();
+    this.toast(s.on?'Surge ACTIVE in '+s.city+' — delivery fees ×'+s.mult:'Surge deactivated',s.on?'err':'ok'); App.renderContent();
   },
   adminSavePromo(){
     const code=document.getElementById('pcode').value;
@@ -310,18 +342,18 @@ const QuickBite = {
     if(res.ok){ document.getElementById('pcode').value=''; document.getElementById('ppct').value='';
       this.toast('Promo '+code.toUpperCase().trim()+' is live','ok'); }
     else this.toast(res.msg,'err');
-    App.render();
+    App.renderContent();
   },
   adminToggleFeatured(restId){
     Store.toggleFeatured(restId);
     const r=Store.restaurant(restId);
-    this.toast(r.featured?r.name+' featured on customer home':r.name+' removed from featured',r.featured?'ok':'err'); App.render();
+    this.toast(r.featured?r.name+' featured on customer home':r.name+' removed from featured',r.featured?'ok':'err'); App.renderContent();
   },
   adminResolveTicket(id,refund){
     if(Store.resolveTicket(id,refund)){
       this.toast(refund?'Refund issued for ticket '+id:'Ticket '+id+' resolved','ok');
     } else this.toast('Ticket already resolved','err');
-    App.render();
+    App.renderContent();
   }
 };
 
@@ -338,16 +370,17 @@ RiderView.startCountdown = function(){
     if(RiderView.offerLeft<=0){
       offs.forEach(id=>delete Store.state.riderOffers[id]);
       clearInterval(RiderView.offerTimer);
-      QuickBite.toast('Offer expired','err'); App.render();
+      QuickBite.toast('Offer expired','err'); App.renderContent();
     }
   },1000);
 };
 
-// cross-view real-time reactions (the "Socket.io" of the demo)
+// cross-view real-time reactions (the "Socket.io" of the demo).
+// Store events update only the active view's content node — the shell never re-renders.
 Store.on((type,payload)=>{
-  if(type==='order:new'){ QuickBite.beep(); QuickBite.toast('New order '+payload.id+' — Rs '+payload.total); }
-  if(type==='order:update'&&payload.status==='ready'){ QuickBite.toast('Order '+payload.id+' is ready — rider offer sent'); }
-  if(type!=='cart') App.render();
+  if(type==='order:new'){ QuickBite.beep(); QuickBite.toast('New order '+payload.id+' — Rs '+payload.total); App.announce('New order '+payload.id+' received.'); }
+  if(type==='order:update'&&payload.status==='ready'){ QuickBite.toast('Order '+payload.id+' is ready — rider offer sent'); App.announce('Order '+payload.id+' is ready for pickup.'); }
+  if(type!=='cart') App.renderContent();
 });
 
 Store.init();
