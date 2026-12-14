@@ -1,5 +1,5 @@
 // App shell: routing, auth/role picker, toasts, global actions
-const App = { view:'login' };
+const App = { view:'login', guest:false };
 
 App.routes = { customer:CustomerView, restaurant:RestView, rider:RiderView, admin:AdminView };
 
@@ -27,8 +27,10 @@ App.shell = function(content){
   </div></header>${content}`;
 };
 
-App.go = function(v){
+App.go = function(v,guest){
+  if(guest!==undefined) App.guest=!!guest;
   App.view=v; CustomerView.cartOpen=false; CustomerView.checkout=false;
+  CustomerView.detail=null; CustomerView.chatOpen=false;
   window.scrollTo(0,0); App.render();
 };
 
@@ -47,11 +49,12 @@ App.loginScreen = function(){
       <h2 style="font-size:1.1rem">Choose a demo account</h2>
       <p class="small muted" style="margin:4px 0 14px">Each role opens a fully working interface sharing one live order engine.</p>
       <div class="role-grid">
-        <button class="role-btn" onclick="App.go('customer')"><span class="ic">🍔</span><span><strong>Customer — Ayesha</strong><small>Browse, order & track live</small></span></button>
+        <button class="role-btn" onclick="App.go('customer',false)"><span class="ic">🍔</span><span><strong>Customer — Ayesha</strong><small>Browse, order & track live</small></span></button>
         <button class="role-btn" onclick="App.go('restaurant')"><span class="ic">👨‍🍳</span><span><strong>Restaurant — Karahi Kings</strong><small>Accept orders, manage menu</small></span></button>
         <button class="role-btn" onclick="App.go('rider')"><span class="ic">🛵</span><span><strong>Rider — Bilal Ahmed</strong><small>Offers, navigation & earnings</small></span></button>
         <button class="role-btn" onclick="App.go('admin')"><span class="ic">🛡️</span><span><strong>Super Admin</strong><small>GMV, live map & approvals</small></span></button>
       </div>
+      <button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="App.go('customer',true)">👀 Browse as guest</button>
       <p class="small muted" style="margin-top:12px">Demo data resets via the reset button in the header of any screen. Data lives only in this browser (localStorage).</p>
     </div>
   </div></div>`;
@@ -71,20 +74,42 @@ const QuickBite = {
       o.start(); o.stop(ctx.currentTime+.18);
     }catch(e){}
   },
-  add(restId,itemId){
-    const r=Store.restaurant(restId), it=Object.values(r.menu).flat().find(i=>i.id===itemId);
+  // open the item customisation modal
+  openItem(restId,itemId){
+    CustomerView.detail={restId,itemId};
+    CustomerView.draft={spice:'Medium',addons:[],note:''};
+    App.render();
+  },
+  confirmAdd(restId,itemId){
+    const r=Store.restaurant(restId);
+    const it=Object.values(r.menu).flat().find(i=>i.id===itemId);
+    const d=CustomerView.draft;
+    const note=(document.getElementById('note')||{}).value||d.note;
     if(Store.state.cart && Store.state.cart.restId!==restId){
       this.toast('Cart already has items from another restaurant','err'); return;
     }
-    Store.addToCart(restId,it); this.toast(it.name+' added to cart','ok'); App.render();
+    Store.addToCart(restId,it,{spice:d.spice,addons:d.addons.map(id=>ADDONS.find(a=>a.id===id)),note});
+    CustomerView.detail=null;
+    this.toast(it.name+' added to cart','ok'); App.render();
+  },
+  saveAddress(){
+    const label=(document.getElementById('alab')||{}).value||'Other';
+    const text=(document.getElementById('atxt')||{}).value||'';
+    if(!text.trim()){ this.toast('Please enter the full address','err'); return; }
+    Store.addAddress(label,text.trim());
+    CustomerView.addAddr=false;
+    this.toast('Address saved','ok'); App.render();
   },
   place(e){
     e.preventDefault();
+    if(App.guest){ this.toast('Please log in to place an order','err'); return; }
     const t=Store.totals(); if(!t) return;
     const o=Store.placeOrder({
       restId:Store.state.cart?Store.state.cart.restId:null,
       customer:'Ayesha Siddiqui',
       address:document.getElementById('addr').value,
+      sched:document.getElementById('sched').value,
+      instructions:document.getElementById('instr').value,
       payment:document.getElementById('pay').value, totals:t});
     CustomerView.checkout=false; CustomerView.trackingId=o.id;
     this.toast('Order '+o.id+' placed! Restaurant notified 🔔','ok');
@@ -121,6 +146,35 @@ const QuickBite = {
     if(val!==o.otp){ this.toast('Wrong OTP — ask the customer again','err'); return; }
     Store.transition(id,'delivered'); this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added 🎉','ok'); App.render();
   },
+  submitRating(orderId){
+    const r=CustomerView.tmpRating;
+    Store.addRating(orderId,r.rest,r.rider,0);
+    this.toast('Rating submitted — thank you! ⭐','ok'); App.render();
+  },
+  reorder(orderId){
+    const o=Store.order(orderId); if(!o) return;
+    const r=Store.restaurant(o.restaurantId);
+    Store.state.cart={restId:o.restaurantId,items:[],promo:null};
+    o.items.forEach(i=>{
+      const live=Object.values(r.menu).flat().find(m=>m.name===i.name);
+      Store.state.cart.items.push({key:i.name+'|reorder',id:live?live.id:i.name,name:i.name,
+        emoji:i.emoji||'🍽️',unit:i.price,qty:i.qty,spice:null,addons:[],note:''});
+    });
+    CustomerView.trackingId=null;
+    this.toast('Items added back to your cart 🛒','ok'); App.render();
+  },
+  sendChat(){
+    const el=document.getElementById('chatin'); if(!el) return;
+    const txt=el.value.trim(); if(!txt) return;
+    const cv=CustomerView;
+    cv.chatMsgs.push({me:true,t:txt});
+    const reply = txt.toLowerCase().includes('refund') ? 'I\u2019ve raised a refund request — it reaches your account in 3–5 working days. 🧾'
+      : txt.toLowerCase().includes('late') ? 'Sorry for the wait! Your order is prioritised — the kitchen has been pinged. 🙏'
+      : 'Thanks for reaching out! A QuickBite agent will reply within 2 minutes. Meanwhile, how else can I help?';
+    el.value='';
+    App.render();
+    setTimeout(()=>{ cv.chatMsgs.push({me:false,t:reply}); if(cv.chatOpen) App.render(); },700);
+  },
   toggleRest(id){
     const r=Store.restaurant(id); r.status=r.status==='Open'?'Suspended':'Open';
     Store.log('restaurant_'+r.status.toLowerCase(),id); Store.emit('admin');
@@ -154,7 +208,6 @@ RiderView.startCountdown = function(){
 Store.on((type,payload)=>{
   if(type==='order:new'){ QuickBite.beep(); QuickBite.toast('🔔 New order '+payload.id+' — Rs '+payload.total); }
   if(type==='order:update'&&payload.status==='ready'){ QuickBite.toast('🛵 Order '+payload.id+' is ready — rider offer sent'); }
-  if(type==='order:update'&&App.view==='customer'&&CustomerView.trackingId===payload.id){ /* re-render handled below */ }
   if(type!=='cart') App.render();
 });
 

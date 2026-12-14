@@ -26,6 +26,25 @@ const CUISINES = {
     ['Kulfi Falooda','380','🍨'],['Gulab Jamun (4)','320','🍮'],
     ['Chocolate Lava Cake','550','🍰'],['Rabri','420','🥛'],['Brownie Sundae','620','🍨'],['Kheer','300','🍮']]}
 };
+// dietary / popularity tags per dish (used by filters & menu badges)
+const ITEM_TAGS = {
+  'Chicken Tikka Boti':'Spicy','Seekh Kebab (4 pcs)':'Spicy','BBQ Platter Family':'Bestseller',
+  'Chicken Karahi (Full)':'Bestseller','Mutton White Karahi':'Spicy','Daal Makhani':'Veg',
+  'Garlic Naan':'Veg','Raita':'Veg','Zinger Burger':'Bestseller','Beef Smash Burger':'Spicy',
+  'Loaded Fries':'Veg','Chicken Biryani (Special)':'Bestseller','Chicken Biryani (Regular)':'Spicy',
+  'Chicken Fajita Medium':'Spicy','Crown Crust Large':'Bestseller','Garlic Bread':'Veg',
+  'Nihari (Single)':'Bestseller','Haleem Bowl':'Bestseller','Kulfi Falooda':'Bestseller',
+  'Gulab Jamun (4)':'Veg','Kheer':'Veg','Chocolate Lava Cake':'Bestseller'
+};
+// add-ons offered at item customisation time
+const ADDONS = [
+  {id:'ad1',name:'Extra Raita',price:120},
+  {id:'ad2',name:'Extra Naan',price:40},
+  {id:'ad3',name:'Cheese Sauce',price:150},
+  {id:'ad4',name:'Side Salad',price:60},
+  {id:'ad5',name:'Cold Drink 345ml',price:120}
+];
+const SPICE_LEVELS = ['Mild','Medium','Hot','Extra Hot'];
 const RESTAURANTS = [
   ['Karahi Kings','Karachi','karahi',4.8,'25-35',0,99,'Open'],
   ['BBQ Tonight Express','Karachi','bbq',4.7,'30-40',0,120,'Open'],
@@ -42,7 +61,8 @@ const RESTAURANTS = [
   minOrder:300, deliveryFee:r[7], status:r[8], commissionPct:18,
   menu: Object.fromEntries(Object.entries(CUISINES[r[2]].items).reduce((acc,[k,v],idx)=>{
     const cat = idx<2 ? 'Signatures' : idx<4 ? 'Mains' : 'Sides & Extras';
-    (acc[cat]=acc[cat]||[]).push({id:'r'+(i+1)+'i'+idx,name:v[0],price:v[1],emoji:v[2],available:true});
+    (acc[cat]=acc[cat]||[]).push({id:'r'+(i+1)+'i'+idx,name:v[0],price:v[1],emoji:v[2],
+      tag:ITEM_TAGS[v[0]]||null,available:true});
     return acc;
   },{}))
 }));
