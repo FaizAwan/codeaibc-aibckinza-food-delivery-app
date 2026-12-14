@@ -85,7 +85,7 @@ function foodPic(o){
   const small = Math.round(o.w * 0.6), big = o.w * 2;
   return '<img src="' + o.img + '&w=' + o.w + '"' +
     ' srcset="' + o.img + '&w=' + small + ' ' + small + 'w, ' + o.img + '&w=' + big + ' ' + big + 'w"' +
-    ' sizes="' + (o.sizes || o.w + 'px")') + '"' +
+    ' sizes="' + (o.sizes || (o.w + 'px')) + '"' +
     ' alt="' + o.alt + '" width="' + o.w + '" height="' + o.h + '"' +
     ' class="' + (o.cls||'') + '" loading="' + (o.eager ? 'eager' : 'lazy') + '" decoding="async"' +
     ' onerror="imgFail(this)" data-emoji="' + (o.emoji||'🍽️') + '"' +

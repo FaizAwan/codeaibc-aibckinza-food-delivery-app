@@ -76,7 +76,9 @@ const AdminView = {
   render_restaurants(){
     return `<div class="tbl-wrap"><table>
       <thead><tr><th scope="col">Restaurant</th><th scope="col">City</th><th scope="col">Rating</th><th scope="col">Commission %</th><th scope="col">Featured</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-      <tbody>${Store.state.restaurants.map(r=>`<tr><td>${CUISINES[r.cuisine].icon} ${r.name}</td><td>${r.city}</td><td>★ ${r.rating}</td>
+      <tbody>${Store.state.restaurants.map(r=>`<tr>
+        <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant cover',w:96,h:68,emoji:CUISINES[r.cuisine].icon,cls:'rthumb',sizes:'56px'})}<span>${r.name}</span></span></td>
+        <td>${r.city}</td><td>★ ${r.rating}</td>
         <td><input id="com_${r.id}" type="number" min="0" max="40" value="${r.commissionPct}" style="width:70px;min-height:36px;padding:6px 8px" aria-label="Commission % for ${r.name}">
           <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminSetCommission('${r.id}')">Save</button></td>
         <td><button class="btn ${r.featured?'btn-primary':'btn-ghost'} btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')" aria-label="Toggle featured for ${r.name}">${r.featured?'★ Featured':'☆ Feature'}</button></td>
@@ -114,7 +116,8 @@ const AdminView = {
     </table></div>
     <div class="section-t"><h2>Featured banners (home screen)</h2><span class="badge info">${featured.length} featured</span></div>
     ${featured.length? `<div class="grid-rest">${featured.map(r=>`
-      <div class="card"><div class="row"><span style="font-size:1.6rem">${CUISINES[r.cuisine].icon}</span>
+      <div class="card"><div class="rest-hero" style="border-radius:var(--r-m);margin-bottom:10px">${foodPic({img:r.cover,alt:r.name+' — featured restaurant cover',w:600,h:340,emoji:CUISINES[r.cuisine].icon,cls:'hero-img',sizes:'(max-width:600px) 90vw, 320px'})}</div>
+        <div class="row"><span style="font-size:1.6rem">${CUISINES[r.cuisine].icon}</span>
         <div class="grow"><strong>${r.name}</strong><div class="small muted">${r.city} · ★ ${r.rating}</div></div>
         <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')">Remove</button></div></div>`).join('')}</div>`
       : '<p class="small muted">No featured restaurants — feature some from the Restaurants tab.</p>'}
@@ -143,8 +146,10 @@ const AdminView = {
   render_ledger(){
     return `
     <div class="tbl-wrap"><table>
-      <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Payment</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
-      <tbody>${Store.state.orders.map(o=>`<tr><td>${o.id}</td><td>${o.customer}</td><td>${o.payment}</td><td>${Store.fmt(o.total)}</td>
+      <thead><tr><th scope="col">Order</th><th scope="col">Items</th><th scope="col">Customer</th><th scope="col">Payment</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
+      <tbody>${Store.state.orders.map(o=>`<tr><td>${o.id}</td>
+        <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:(o.items[0]&&o.items[0].image)||'',alt:'Food from order '+o.id,w:96,h:68,emoji:'🍽️',cls:'rthumb',sizes:'56px'})}<span class="small">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</span></span></td>
+        <td>${o.customer}</td><td>${o.payment}</td><td>${Store.fmt(o.total)}</td>
         <td><span class="badge ${o.status==='delivered'?'ok':o.status==='rejected'?'err':'warn'}">${o.status.replace('_',' ')}</span></td></tr>`).join('')}</tbody>
     </table></div>
     <div class="section-t"><h2>Audit log</h2></div>
