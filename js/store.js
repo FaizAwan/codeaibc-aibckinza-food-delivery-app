@@ -9,7 +9,14 @@ const Store = {
         restaurants: RESTAURANTS, riders: RIDERS, orders: SEED_ORDERS,
         promos: PROMOS, cart:null, session:null,
         riderOffers:{}, audit:[], addresses:JSON.parse(JSON.stringify(ADDRESSES)), ratings:[],
-        settlements:[]
+        settlements:[],
+        // admin-controlled pricing & marketing state
+        zones:{Karachi:null,Lahore:null,Islamabad:null}, // null = use restaurant's own fee
+        surge:{on:false,city:'Karachi',mult:1.5},
+        tickets:[
+          {id:'TK-1042',order:'QB-8841',customer:'Ayesha Siddiqui',subject:'Missing item in order',amount:450,status:'open',at:Date.now()-40*60000},
+          {id:'TK-1041',order:'QB-8839',customer:'Hamza Raza',subject:'Food arrived cold',amount:0,status:'open',at:Date.now()-95*60000}
+        ]
       };
       this.save();
     }
@@ -17,11 +24,15 @@ const Store = {
     if(!this.state.addresses) this.state.addresses=JSON.parse(JSON.stringify(ADDRESSES));
     if(!this.state.ratings) this.state.ratings=[];
     if(!this.state.settlements) this.state.settlements=[];
-    // restaurant-level ops fields (owner open/close, prep time, offered modifiers)
+    if(!this.state.zones) this.state.zones={Karachi:null,Lahore:null,Islamabad:null};
+    if(!this.state.surge) this.state.surge={on:false,city:'Karachi',mult:1.5};
+    if(!this.state.tickets) this.state.tickets=[];
+    // restaurant-level ops fields (owner open/close, prep time, offered modifiers, featured)
     this.state.restaurants.forEach(r=>{
       if(r.prepMinutes===undefined) r.prepMinutes=15;
       if(r.closed===undefined) r.closed=false;
       if(r.addons===undefined) r.addons=ADDONS.map(a=>a.id);
+      if(r.featured===undefined) r.featured=false;
     });
   },
   save(){ try{ localStorage.setItem(this.KEY, JSON.stringify(this.state)); }catch(e){} },
@@ -83,6 +94,50 @@ const Store = {
     this.log('modifier_toggled',addonId); this.emit('menu');
   },
 
+  // ---- admin: commissions, zones, surge, promos, featured, tickets ----
+  setCommission(restId,pct){
+    const r=this.restaurant(restId); if(!r) return;
+    r.commissionPct=Math.max(0,Math.min(40,Math.round(+pct||18)));
+    this.log('commission_set',r.name+' → '+r.commissionPct+'%'); this.emit('admin');
+  },
+  setZoneFee(city,fee){
+    // fee === null clears the override so the restaurant's own fee applies again
+    this.state.zones[city]=(fee===null||fee==='')?null:Math.max(0,Math.round(+fee||0));
+    this.log('zone_fee_set',city+' → '+(this.state.zones[city]===null?'default':this.state.zones[city]));
+    this.emit('admin');
+  },
+  setSurge(city,mult){
+    this.state.surge.city=city;
+    this.state.surge.mult=Math.max(1,Math.min(3,+mult||1.5));
+    this.log('surge_configured',city+' ×'+this.state.surge.mult); this.emit('admin');
+  },
+  toggleSurge(){
+    this.state.surge.on=!this.state.surge.on;
+    this.log('surge_'+(this.state.surge.on?'on':'off'),
+      this.state.surge.city+' ×'+this.state.surge.mult);
+    this.emit('admin');
+  },
+  savePromo(code,pct){
+    code=(code||'').toUpperCase().trim();
+    if(!/^[A-Z0-9]{3,20}$/.test(code)) return {ok:false,msg:'Code must be 3–20 letters/numbers'};
+    if(!(+pct>=1&&+pct<=50)) return {ok:false,msg:'Discount must be 1–50%'};
+    if(this.state.promos[code]) return {ok:false,msg:'Code already exists'};
+    this.state.promos[code]={pct:Math.round(+pct),label:Math.round(+pct)+'% off (max Rs 300)'};
+    this.log('promo_created',code+' ('+pct+'%)'); this.emit('admin');
+    return {ok:true};
+  },
+  toggleFeatured(restId){
+    const r=this.restaurant(restId); if(!r) return;
+    r.featured=!r.featured;
+    this.log('featured_'+(r.featured?'set':'removed'),r.name); this.emit('admin');
+  },
+  resolveTicket(ticketId,refund){
+    const t=this.state.tickets.find(x=>x.id===ticketId); if(!t||t.status!=='open') return false;
+    t.status='resolved'; t.resolvedAt=Date.now(); t.refunded=!!refund;
+    this.log(refund?'refund_issued':'ticket_resolved',t.id+(refund?' · '+t.amount:''));
+    this.emit('admin'); return true;
+  },
+
   // ---- cart (customisation-aware: each variant is its own line) ----
   addToCart(restId,item,opts){
     opts=opts||{};
@@ -117,7 +172,12 @@ const Store = {
     const rest=this.restaurant(c.restId);
     const subtotal=c.items.reduce((s,i)=>s+i.unit*i.qty,0);
     const disc=c.promo? Math.min(Math.round(subtotal*this.state.promos[c.promo].pct/100),300):0;
-    const fee=rest.deliveryFee, tax=Math.round((subtotal-disc)*0.05);
+    // delivery fee: admin zone override wins, then surge multiplier, then restaurant fee
+    let fee=(this.state.zones[rest.city]!==null&&this.state.zones[rest.city]!==undefined)
+      ? this.state.zones[rest.city] : rest.deliveryFee;
+    const s=this.state.surge;
+    if(s&&s.on&&(s.city==='All'||s.city===rest.city)) fee=Math.round(fee*s.mult);
+    const tax=Math.round((subtotal-disc)*0.05);
     return {subtotal,disc,fee,tax,total:subtotal-disc+fee+tax};
   },
 

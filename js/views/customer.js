@@ -11,7 +11,9 @@ const CustomerView = {
     return Store.state.restaurants.filter(r=>r.status==='Open'&&!r.closed)
       .filter(r=>this.city==='All'||r.city===this.city)
       .filter(r=>!this.ratingMin||r.rating>=this.ratingMin)
-      .filter(r=>!this.search||r.name.toLowerCase().includes(this.search.toLowerCase()));
+      .filter(r=>!this.search||r.name.toLowerCase().includes(this.search.toLowerCase()))
+      // admin-featured restaurants surface first on the home screen
+      .sort((a,b)=>(b.featured?1:0)-(a.featured?1:0));
   },
   dishResults(){
     if(!this.search||this.search.length<2) return [];
@@ -24,6 +26,7 @@ const CustomerView = {
   render(){
     let base;
     if(this.trackingId) base=this.renderTracking();
+    else if(this.checkout) base=this.renderCheckout();
     else if(this.activeRest) base=this.renderMenu();
     else base=this.renderHome();
     if(this.detail) base+=this.renderDetail();
@@ -61,7 +64,7 @@ const CustomerView = {
       ${open.length? `<div class="grid-rest">${open.map(r=>`
         <button class="rest-card" onclick="CustomerView.activeRest='${r.id}';App.render()" aria-label="Open ${r.name}">
           <div class="rest-hero" style="background:linear-gradient(135deg,hsl(${(r.name.length*37)%360} 40% 20%),hsl(${(r.name.length*37+60)%360} 40% 14%))">${CUISINES[r.cuisine].icon}</div>
-          <div class="rest-body"><h3>${r.name}</h3>
+          <div class="rest-body"><h3>${r.name} ${r.featured?'<span class="badge warn">⭐ Featured</span>':''}</h3>
             <div class="meta-row"><span class="star">★ ${r.rating}</span><span>${r.eta} min</span><span>Rs ${r.deliveryFee} delivery</span><span>${r.city}</span></div>
           </div></button>`).join('')}</div>`
       : `<div class="empty card"><div class="big">🔍</div><p>No restaurants match your filters.</p></div>`}

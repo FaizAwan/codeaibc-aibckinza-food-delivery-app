@@ -251,6 +251,51 @@ const QuickBite = {
   toggleRider(id){
     const r=Store.rider(id); r.online=!r.online; Store.emit('admin');
     this.toast(r.name+' set '+(r.online?'online':'offline'),'ok'); App.render();
+  },
+  // ---- super admin actions ----
+  adminSetCommission(restId){
+    const v=+document.getElementById('com_'+restId).value;
+    if(!(v>=0&&v<=40)){ this.toast('Commission must be 0–40%','err'); return; }
+    Store.setCommission(restId,v);
+    this.toast('Commission set to '+v+'%','ok'); App.render();
+  },
+  adminSetZone(city){
+    const raw=document.getElementById('zone_'+city).value.trim();
+    if(raw!==''&&!(+raw>=0)){ this.toast('Zone fee must be 0 or more','err'); return; }
+    Store.setZoneFee(city,raw===''?null:+raw);
+    this.toast(raw===''?city+': using restaurant default fees':city+' zone fee set to '+Store.fmt(+raw),'ok'); App.render();
+  },
+  adminSurge(){
+    const city=document.getElementById('surgecity').value;
+    const mult=+document.getElementById('surgemult').value;
+    if(!(mult>=1&&mult<=3)){ this.toast('Multiplier must be between 1 and 3','err'); return; }
+    Store.setSurge(city,mult);
+    this.toast('Surge config saved: '+city+' ×'+mult,'ok'); App.render();
+  },
+  adminSurgeToggle(){
+    Store.toggleSurge();
+    const s=Store.state.surge;
+    this.toast(s.on?'⚡ Surge ACTIVE in '+s.city+' — delivery fees ×'+s.mult:'Surge deactivated',s.on?'err':'ok'); App.render();
+  },
+  adminSavePromo(){
+    const code=document.getElementById('pcode').value;
+    const pct=document.getElementById('ppct').value;
+    const res=Store.savePromo(code,pct);
+    if(res.ok){ document.getElementById('pcode').value=''; document.getElementById('ppct').value='';
+      this.toast('Promo '+code.toUpperCase().trim()+' is live 🎉','ok'); }
+    else this.toast(res.msg,'err');
+    App.render();
+  },
+  adminToggleFeatured(restId){
+    Store.toggleFeatured(restId);
+    const r=Store.restaurant(restId);
+    this.toast(r.featured?r.name+' featured on customer home ⭐':r.name+' removed from featured',r.featured?'ok':'err'); App.render();
+  },
+  adminResolveTicket(id,refund){
+    if(Store.resolveTicket(id,refund)){
+      this.toast(refund?'Refund issued for ticket '+id+' 💸':'Ticket '+id+' resolved','ok');
+    } else this.toast('Ticket already resolved','err');
+    App.render();
   }
 };
 
