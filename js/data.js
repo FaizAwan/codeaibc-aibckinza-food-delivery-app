@@ -80,13 +80,15 @@ const FOOD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
   + '<path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
 
 // Branded fallback: replaces a failed <img> with a neutral SVG placeholder tile
+// plus a clear "Image unavailable" caption (CSS shows the caption only on large
+// tiles; on small thumbnails the aria-label explains instead).
 window.imgFail = function(img){
   const d = document.createElement('div');
   d.className = 'img-fallback ' + (img.className || '');
   d.style.aspectRatio = img.style.aspectRatio || '4/3';
   d.setAttribute('role','img');
-  d.setAttribute('aria-label', img.alt || 'Food image unavailable');
-  d.innerHTML = FOOD_SVG;
+  d.setAttribute('aria-label', (img.alt || 'Food image') + ' — image unavailable');
+  d.innerHTML = FOOD_SVG + '<span class="fb-cap" aria-hidden="true">Image unavailable</span>';
   img.replaceWith(d);
 };
 
@@ -95,7 +97,7 @@ window.imgFail = function(img){
 // o = {img, alt, w, h, cls, eager, sizes}
 function foodPic(o){
   if(!o.img) {
-    return '<div class="img-fallback ' + (o.cls||'') + '" style="aspect-ratio:' + o.w + '/' + o.h + '" role="img" aria-label="' + (o.alt||'Food image') + '">' + FOOD_SVG + '</div>';
+    return '<div class="img-fallback ' + (o.cls||'') + '" style="aspect-ratio:' + o.w + '/' + o.h + '" role="img" aria-label="' + (o.alt||'Food image') + ' — no photo yet">' + FOOD_SVG + '<span class="fb-cap" aria-hidden="true">No photo yet</span></div>';
   }
   const small = Math.round(o.w * 0.6), big = o.w * 2;
   return '<img src="' + o.img + '&w=' + o.w + '"' +

@@ -111,6 +111,31 @@ const QuickBite = {
     try{ const u=new URL(url); return u.protocol==='http:'||u.protocol==='https:'; }
     catch(e){ return false; }
   },
+  // ---- inline form validation helpers ----
+  // show a clear message under a field and mark the input invalid; the message is
+  // announced to screen readers because it is plain text next to the input
+  fieldError(inputId,msg){
+    const input=document.getElementById(inputId);
+    if(input){ input.classList.add('invalid');
+      input.setAttribute('aria-invalid','true');
+      input.addEventListener('input',()=>QuickBite.clearFieldError(inputId),{once:true});
+    }
+    // remove any previous message for this field, then append a fresh one
+    const prev=document.getElementById('err_'+inputId); if(prev) prev.remove();
+    if(input&&input.parentElement){
+      const m=document.createElement('p');
+      m.id='err_'+inputId; m.className='err-msg'; m.setAttribute('role','alert');
+      m.innerHTML='<i data-lucide="alert-circle"></i> ';
+      m.appendChild(document.createTextNode(msg));
+      input.parentElement.appendChild(m);
+      if(window.lucide) lucide.createIcons();
+    }
+  },
+  clearFieldError(inputId){
+    const input=document.getElementById(inputId);
+    if(input){ input.classList.remove('invalid'); input.removeAttribute('aria-invalid'); }
+    const m=document.getElementById('err_'+inputId); if(m) m.remove();
+  },
   // debounced search: typing re-renders only after the user pauses (250ms)
   searchInput(val){
     CustomerView.search=val;
@@ -138,7 +163,10 @@ const QuickBite = {
   saveAddress(){
     const label=(document.getElementById('alab')||{}).value||'Other';
     const text=(document.getElementById('atxt')||{}).value||'';
-    if(!text.trim()){ this.toast('Please enter the full address','err'); return; }
+    if(!text.trim()){
+      this.fieldError('atxt','Please enter the full address — street, area and city.');
+      this.toast('Address is required to save','err'); return;
+    }
     Store.addAddress(label,text.trim());
     CustomerView.addAddr=false;
     this.toast('Address saved','ok'); App.renderContent();
@@ -146,11 +174,20 @@ const QuickBite = {
   place(e){
     e.preventDefault();
     if(App.guest){ this.toast('Please log in to place an order','err'); return; }
+    if(!Store.state.cart||!Store.state.cart.items.length){
+      this.toast('Your cart is empty — add items before checking out','err');
+      CustomerView.checkout=false; App.renderContent(); return;
+    }
+    const addrEl=document.getElementById('addr');
+    if(!addrEl||!addrEl.value.trim()){
+      this.fieldError('addr','Please choose a delivery address.');
+      this.toast('Delivery address is missing','err'); return;
+    }
     const t=Store.totals(); if(!t) return;
     const o=Store.placeOrder({
       restId:Store.state.cart?Store.state.cart.restId:null,
       customer:'Ayesha Siddiqui',
-      address:document.getElementById('addr').value,
+      address:addrEl.value,
       sched:document.getElementById('sched').value,
       instructions:document.getElementById('instr').value,
       payment:document.getElementById('pay').value, totals:t});
@@ -187,19 +224,28 @@ const QuickBite = {
     this.toast('Base prep time set to '+Store.restaurant(restId).prepMinutes+' min','ok'); App.renderContent();
   },
   restAddCategory(restId,name){
-    if(!name||!name.trim()){ this.toast('Enter a category name','err'); return; }
+    if(!name||!name.trim()){
+      this.fieldError('newcat','Category name cannot be empty.');
+      this.toast('Enter a category name','err'); return;
+    }
     if(Store.addCategory(restId,name)){ RestView.addCat=false; this.toast('Category "'+name.trim()+'" created','ok'); }
-    else this.toast('Category already exists or is invalid','err');
+    else { this.fieldError('newcat','This category already exists for your restaurant.');
+      this.toast('Category already exists or is invalid','err'); }
     App.renderContent();
   },
   restAddItem(restId){
-    const data={name:document.getElementById('nin').value,price:document.getElementById('nip').value,
+    const nameEl=document.getElementById('nin'), priceEl=document.getElementById('nip');
+    const data={name:nameEl.value,price:priceEl.value,
       tag:document.getElementById('nit').value||null,
       image:(document.getElementById('nimg')||{value:''}).value.trim()};
     const cat=document.getElementById('nic').value;
-    if(!data.name.trim()||!(+data.price>0)){ this.toast('Item needs a name and a price above 0','err'); return; }
+    let bad=false;
+    if(!data.name.trim()){ this.fieldError('nin','Item name is required.'); bad=true; }
+    if(!(+data.price>0)){ this.fieldError('nip','Price must be a number above 0.'); bad=true; }
+    if(bad){ this.toast('Please fix the highlighted fields','err'); return; }
     if(data.image&&!this.validImgUrl(data.image)){
-      this.toast('Image URL must start with http:// or https://','err'); return;
+      this.fieldError('nimg','Image URL must start with http:// or https://');
+      this.toast('Invalid image URL','err'); return;
     }
     if(Store.addMenuItem(restId,cat,data)){
       RestView.adding=false; this.toast(data.name.trim()+' added to '+cat,'ok');
@@ -209,8 +255,13 @@ const QuickBite = {
   restSaveItem(restId,itemId){
     const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value,
       image:(document.getElementById('eimg')||{value:undefined}).value};
+    let bad=false;
+    if(!fields.name.trim()){ this.fieldError('en','Item name cannot be empty.'); bad=true; }
+    if(!(+fields.price>0)){ this.fieldError('ep','Price must be a number above 0.'); bad=true; }
+    if(bad){ this.toast('Please fix the highlighted fields','err'); return; }
     if(fields.image&&fields.image.trim()&&!this.validImgUrl(fields.image.trim())){
-      this.toast('Image URL must start with http:// or https://','err'); return;
+      this.fieldError('eimg','Image URL must start with http:// or https://');
+      this.toast('Invalid image URL','err'); return;
     }
     if(Store.updateMenuItem(restId,itemId,fields)){ RestView.editId=null; this.toast('Item updated','ok'); }
     else this.toast('Price must be above 0','err');
@@ -248,7 +299,10 @@ const QuickBite = {
   completeDelivery(id){
     const val=document.getElementById('otp').value.trim();
     const o=Store.order(id);
-    if(val!==o.otp){ this.toast('Wrong OTP — ask the customer again','err'); return; }
+    if(!val){ this.fieldError('otp','Enter the 4-digit OTP shown on the customer\u2019s tracking screen.');
+      this.toast('OTP is required to complete delivery','err'); return; }
+    if(val!==o.otp){ this.fieldError('otp','That OTP does not match — ask the customer to read it again.');
+      this.toast('Wrong OTP — ask the customer again','err'); return; }
     if(!o.proofPhoto){ this.toast('Photo proof is required before completing delivery','err'); return; }
     Store.transition(id,'delivered');
     this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added','ok');
@@ -263,7 +317,8 @@ const QuickBite = {
   },
   riderChatSend(){
     const el=document.getElementById('rchatin'); if(!el) return;
-    const txt=el.value.trim(); if(!txt) return;
+    const txt=el.value.trim();
+    if(!txt){ this.fieldError('rchatin','Type a message before sending.'); return; }
     const rv=RiderView;
     rv.chatMsgs.push({me:true,t:txt});
     const reply='Shukriya! I\u2019m at the gate — please share the OTP when you collect.';
@@ -291,7 +346,8 @@ const QuickBite = {
   },
   sendChat(){
     const el=document.getElementById('chatin'); if(!el) return;
-    const txt=el.value.trim(); if(!txt) return;
+    const txt=el.value.trim();
+    if(!txt){ this.fieldError('chatin','Type a message before sending.'); return; }
     const cv=CustomerView;
     cv.chatMsgs.push({me:true,t:txt});
     const reply = txt.toLowerCase().includes('refund') ? 'I\u2019ve raised a refund request — it reaches your account in 3–5 working days.'
@@ -326,7 +382,8 @@ const QuickBite = {
   adminSurge(){
     const city=document.getElementById('surgecity').value;
     const mult=+document.getElementById('surgemult').value;
-    if(!(mult>=1&&mult<=3)){ this.toast('Multiplier must be between 1 and 3','err'); return; }
+    if(!(mult>=1&&mult<=3)){ this.fieldError('surgemult','Multiplier must be between 1 and 3.');
+      this.toast('Multiplier must be between 1 and 3','err'); return; }
     Store.setSurge(city,mult);
     this.toast('Surge config saved: '+city+' ×'+mult,'ok'); App.renderContent();
   },
@@ -336,12 +393,13 @@ const QuickBite = {
     this.toast(s.on?'Surge ACTIVE in '+s.city+' — delivery fees ×'+s.mult:'Surge deactivated',s.on?'err':'ok'); App.renderContent();
   },
   adminSavePromo(){
-    const code=document.getElementById('pcode').value;
-    const pct=document.getElementById('ppct').value;
+    const codeEl=document.getElementById('pcode'), pctEl=document.getElementById('ppct');
+    const code=codeEl.value, pct=pctEl.value;
     const res=Store.savePromo(code,pct);
-    if(res.ok){ document.getElementById('pcode').value=''; document.getElementById('ppct').value='';
+    if(res.ok){ codeEl.value=''; pctEl.value='';
       this.toast('Promo '+code.toUpperCase().trim()+' is live','ok'); }
-    else this.toast(res.msg,'err');
+    else { this.fieldError(Store.state.promos[code.toUpperCase().trim()]?'pcode':'ppct',res.msg);
+      this.toast(res.msg,'err'); }
     App.renderContent();
   },
   adminToggleFeatured(restId){
