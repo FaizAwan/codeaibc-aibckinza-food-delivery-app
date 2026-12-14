@@ -148,7 +148,7 @@ const RestView = {
       <div class="stat"><span class="l">Delivered orders</span><span class="v">${s.orders}</span></div>
       <div class="stat"><span class="l">Revenue</span><span class="v">${Store.fmt(s.rev)}</span></div>
       <div class="stat"><span class="l">Avg order value</span><span class="v">${Store.fmt(s.aov)}</span></div>
-      <div class="stat"><span class="l">Rating</span><span class="v">★ ${s.rating}</span></div>
+      <div class="stat"><span class="l">Rating</span><span class="v rating-ic"><i data-lucide="star"></i> ${s.rating}</span></div>
     </div>
     <div class="section-t"><h2>Revenue — last 7 days</h2></div>
     <div class="card">${days.map(d=>`

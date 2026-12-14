@@ -78,7 +78,7 @@ const AdminView = {
       <thead><tr><th scope="col">Restaurant</th><th scope="col">City</th><th scope="col">Rating</th><th scope="col">Commission %</th><th scope="col">Featured</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
       <tbody>${Store.state.restaurants.map(r=>`<tr>
         <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant cover',w:96,h:68,cls:'rthumb',sizes:'56px'})}<span>${r.name}</span></span></td>
-        <td>${r.city}</td><td>★ ${r.rating}</td>
+        <td>${r.city}</td><td><span class="rating-ic"><i data-lucide="star"></i> ${r.rating}</span></td>
         <td><input id="com_${r.id}" type="number" min="0" max="40" value="${r.commissionPct}" style="width:70px;min-height:36px;padding:6px 8px" aria-label="Commission % for ${r.name}">
           <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminSetCommission('${r.id}')">Save</button></td>
         <td><button class="btn ${r.featured?'btn-primary':'btn-ghost'} btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')" aria-label="Toggle featured for ${r.name}"><i data-lucide="star"></i> ${r.featured?'Featured':'Feature'}</button></td>
@@ -90,7 +90,7 @@ const AdminView = {
   render_riders(){
     return `<div class="tbl-wrap"><table>
       <thead><tr><th scope="col">Rider</th><th scope="col">City</th><th scope="col">Bike</th><th scope="col">Trips</th><th scope="col">Rating</th><th scope="col">Docs</th><th scope="col">Status</th></tr></thead>
-      <tbody>${Store.state.riders.map(r=>`<tr><td>${r.name}</td><td>${r.city}</td><td>${r.bike}</td><td>${r.trips}</td><td>★ ${r.rating}</td>
+      <tbody>${Store.state.riders.map(r=>`<tr><td>${r.name}</td><td>${r.city}</td><td>${r.bike}</td><td>${r.trips}</td><td><span class="rating-ic"><i data-lucide="star"></i> ${r.rating}</span></td>
         <td><span class="badge ok">Verified</span></td>
         <td><span class="badge ${r.online?'ok':''}">${r.online?'Online':'Offline'}</span>
         <button class="btn btn-ghost btn-sm" onclick="QuickBite.toggleRider('${r.id}')">${r.online?'Set offline':'Set online'}</button></td></tr>`).join('')}</tbody>
@@ -118,7 +118,7 @@ const AdminView = {
     ${featured.length? `<div class="grid-rest">${featured.map(r=>`
       <div class="card"><div class="rest-hero" style="border-radius:var(--r-m);margin-bottom:10px">${foodPic({img:r.cover,alt:r.name+' — featured restaurant cover',w:600,h:340,cls:'hero-img',sizes:'(max-width:600px) 90vw, 320px'})}</div>
         <div class="row"><span class="ic" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex-shrink:0">${cuisineIcon(r.cuisine)}</span>
-        <div class="grow"><strong>${r.name}</strong><div class="small muted">${r.city} · ★ ${r.rating}</div></div>
+        <div class="grow"><strong>${r.name}</strong><div class="small muted rating-ic"><i data-lucide="star"></i> ${r.city} · ${r.rating}</div></div>
         <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')">Remove</button></div></div>`).join('')}</div>`
       : '<p class="small muted">No featured restaurants — feature some from the Restaurants tab.</p>'}
     <p class="small muted" style="margin-top:10px">Featured restaurants appear first on the customer home with a star badge.</p>`;

@@ -22,6 +22,11 @@ const CustomerView = {
       .filter(({r})=>this.city==='All'||r.city===this.city);
   },
   cartCount(){ const c=Store.state.cart; return c?c.items.reduce((s,i)=>s+i.qty,0):0; },
+  // star row built from the Lucide star icon (replaces the old text-star repeat)
+  stars(n){
+    return `<span class="rating-ic" role="img" aria-label="${n} out of 5 stars">${
+      [1,2,3,4,5].map(i=>`<i data-lucide="star"${i<=n?' style="fill:currentColor"':''}></i>`).join('')}</span>`;
+  },
 
   render(){
     let base;
@@ -67,7 +72,7 @@ const CustomerView = {
             w:600,h:340,eager:idx<2,
             sizes:'(max-width:600px) 90vw, 320px'})}</div>
           <div class="rest-body"><h3>${r.name} ${r.featured?'<span class="badge warn"><i data-lucide="star"></i> Featured</span>':''}</h3>
-            <div class="meta-row"><span class="star">★ ${r.rating}</span><span>${r.eta} min</span><span>Rs ${r.deliveryFee} delivery</span><span>${r.city}</span></div>
+            <div class="meta-row"><span class="star"><i data-lucide="star"></i> ${r.rating}</span><span>${r.eta} min</span><span>Rs ${r.deliveryFee} delivery</span><span>${r.city}</span></div>
           </div></button>`).join('')}</div>`
       : `<div class="empty card"><div class="big"><i data-lucide="search"></i></div><p>No restaurants match your filters.</p></div>`}
       ${this.cartBar()}
@@ -90,7 +95,7 @@ const CustomerView = {
     return `
     <div class="wrap page">
       <button class="btn btn-ghost btn-sm" onclick="CustomerView.activeRest=null;App.render()">← All restaurants</button>
-      <div class="section-t"><div><h1>${r.name}</h1><p class="muted small">${cuisineIcon(r.cuisine)} ${r.cuisine} · ${r.city} · ★ ${r.rating} · ${r.eta} min</p></div></div>
+      <div class="section-t"><div><h1>${r.name}</h1><p class="muted small">${cuisineIcon(r.cuisine)} ${r.cuisine} · ${r.city} · <span class="rating-ic"><i data-lucide="star"></i> ${r.rating}</span> · ${r.eta} min</p></div></div>
       ${Object.entries(r.menu).map(([cat,items])=>`
         <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes at '+r.name,w:80,h:80,cls:'cat-thumb',sizes:'40px'}):''}${cat}</h2>
         ${items.map(it=>`
@@ -241,7 +246,7 @@ const CustomerView = {
       <ul class="timeline">${steps.map((s,i)=>`
         <li class="${i<=idx?'done':''}"><span class="tdot">${i<=idx?'<i data-lucide="check"></i>':i+1}</span><span class="tlab">${labels[s]}</span>
         ${s==='picked_up'&&i===idx?'<span class="badge warn">arriving soon</span>':''}</li>`).join('')}</ul>
-      ${rider?`<div class="card row"><div class="item-emoji"><i data-lucide="bike"></i></div><div class="grow"><strong>${rider.name}</strong><div class="small muted">${rider.bike} · ★ ${rider.rating}</div></div>
+      ${rider?`<div class="card row"><div class="item-ic"><i data-lucide="bike"></i></div><div class="grow"><strong>${rider.name}</strong><div class="small muted">${rider.bike} · <span class="rating-ic"><i data-lucide="star"></i> ${rider.rating}</span></div></div>
         <a class="btn btn-ghost btn-sm" href="tel:+923001234567">Call</a></div>`:''}
       <div class="card" style="margin-top:14px"><strong>Delivery OTP: <span style="color:var(--primary);letter-spacing:.3em">${o.otp}</span></strong>
         <p class="small muted">Share this code with your rider at handover.</p></div>
@@ -252,7 +257,7 @@ const CustomerView = {
       <div class="row" style="justify-content:space-between;font-weight:700;margin-top:8px"><span>Total (${o.payment})</span><span>${Store.fmt(o.total)}</span></div>
       ${o.status==='delivered'?(rated?`
         <div class="card" style="margin-top:16px"><strong>Thanks for your rating!</strong>
-          <p class="small muted">Restaurant ${'★'.repeat(rated.restStars)} · Rider ${'★'.repeat(rated.riderStars)}${rated.tip?' · Tip '+Store.fmt(rated.tip):''}</p>
+          <p class="small muted" style="margin-top:6px">Restaurant ${this.stars(rated.restStars)} · Rider ${this.stars(rated.riderStars)}${rated.tip?' · Tip '+Store.fmt(rated.tip):''}</p>
           <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="QuickBite.reorder('${o.id}')"><i data-lucide="rotate-ccw"></i> Reorder</button></div>`:`
         <div class="card" style="margin-top:16px"><strong>Rate your experience</strong>
           <p class="small muted" style="margin-top:6px">Restaurant</p>
