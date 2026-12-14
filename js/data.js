@@ -58,13 +58,16 @@ const RESTAURANTS = [
   ['Capital Karahi','Islamabad','karahi',4.5,'30-40',0,120,'Open']
 ].map((r,i)=>({
   id:'r'+(i+1), name:r[0], city:r[1], cuisine:r[2], rating:r[3], eta:r[4],
-  minOrder:300, deliveryFee:r[7], status:r[8], commissionPct:18,
-  menu: Object.fromEntries(Object.entries(CUISINES[r[2]].items).reduce((acc,[k,v],idx)=>{
+  minOrder:300, deliveryFee:r[6], status:r[7], commissionPct:18,
+  // NOTE: the reduce already builds the menu object — no Object.fromEntries here
+  // (fromEntries on a plain object throws "object is not iterable").
+  // Prices are converted to numbers so cart maths (price + add-ons) adds correctly.
+  menu: Object.entries(CUISINES[r[2]].items).reduce((acc,[,v],idx)=>{
     const cat = idx<2 ? 'Signatures' : idx<4 ? 'Mains' : 'Sides & Extras';
-    (acc[cat]=acc[cat]||[]).push({id:'r'+(i+1)+'i'+idx,name:v[0],price:v[1],emoji:v[2],
+    (acc[cat]=acc[cat]||[]).push({id:'r'+(i+1)+'i'+idx,name:v[0],price:+v[1],emoji:v[2],
       tag:ITEM_TAGS[v[0]]||null,available:true});
     return acc;
-  },{}))
+  },{})
 }));
 const RIDERS = [
   {id:'rd1',name:'Bilal Ahmed',city:'Karachi',bike:'AP-1234',rating:4.9,trips:842,online:true,earnings:4820},

@@ -150,6 +150,8 @@ const CustomerView = {
   renderCartDrawer(){
     const c=Store.state.cart; if(!c) return '';
     const r=Store.restaurant(c.restId), t=Store.totals();
+    // keys are safe to embed in onclick attributes once quotes are stripped
+    const safe=k=>k.replace(/['"\\]/g,'');
     return `
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Cart">
       <button class="scrim" onclick="CustomerView.cartOpen=false;App.render()" aria-label="Close cart"></button>
@@ -160,7 +162,7 @@ const CustomerView = {
           <div class="grow"><strong>${i.name}</strong>
             <div class="small muted">${[i.spice?'🌶 '+i.spice:null,...(i.addons||[]).map(a=>'＋ '+a),i.note?'📝 '+i.note:null].filter(Boolean).join(' · ')||'Standard'}</div>
             <div class="price">${Store.fmt(i.unit*i.qty)}</div></div>
-          <span class="qty"><button onclick="Store.setQty('${i.key.replace(/'/g,"",-1)}" aria-label="Decrease">−</button>${i.qty}<button onclick="Store.setQty('${i.key.replace(/'/g,"",1)}" aria-label="Increase">+</button></span></div>`).join('')}
+          <span class="qty"><button onclick="Store.setQty('${safe(i.key)}',-1)" aria-label="Decrease">−</button>${i.qty}<button onclick="Store.setQty('${safe(i.key)}',1)" aria-label="Increase">+</button></span></div>`).join('')}
         <div class="field" style="margin-top:14px"><label for="promo">Promo code</label>
           <div class="row"><input id="promo" placeholder="QUICK10" style="flex:1">
           <button class="btn btn-ghost btn-sm" onclick="const res=Store.applyPromo(document.getElementById('promo').value);QuickBite.toast(res.msg||(res.ok?'Promo applied 🎉':''),res.ok?'ok':'err');App.render()">Apply</button></div></div>
@@ -235,7 +237,7 @@ const CustomerView = {
       <div class="card" style="margin-top:14px"><strong>Delivery OTP: <span style="color:var(--primary);letter-spacing:.3em">${o.otp}</span></strong>
         <p class="small muted">Share this code with your rider at handover.</p></div>
       <div class="divider"></div>
-      ${o.items.map(i=>`<div class="row" style="justify-content:space-between"><span>${i.emoji} ${i.name} × ${i.qty}</span><span>${Store.fmt(i.price*i.qty)}</span></div>`).join('')}
+      ${o.items.map(i=>`<div class="row" style="justify-content:space-between"><span>${i.emoji||'🍽️'} ${i.name} × ${i.qty}</span><span>${Store.fmt(i.price*i.qty)}</span></div>`).join('')}
       <div class="row" style="justify-content:space-between;font-weight:700;margin-top:8px"><span>Total (${o.payment})</span><span>${Store.fmt(o.total)}</span></div>
       ${o.status==='delivered'?(rated?`
         <div class="card" style="margin-top:16px"><strong>Thanks for your rating! ⭐</strong>
@@ -260,13 +262,6 @@ const CustomerView = {
   },
 
   renderChat(){
-    const bot=(q)=>{
-      q=q.toLowerCase();
-      if(q.includes('refund')) return 'I\u2019ve raised a refund request — it reaches your account in 3–5 working days. 🧾';
-      if(q.includes('late')||q.includes('delay')) return 'Sorry for the wait! Your order is prioritised — the kitchen has been pinged. 🙏';
-      if(q.includes('rider')) return 'Your rider details are on the tracking screen. You can also call them directly. 🛵';
-      return 'Thanks for reaching out! A QuickBite agent will reply within 2 minutes. Meanwhile, how else can I help?';
-    };
     return `
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Support chat">
       <button class="scrim" onclick="CustomerView.chatOpen=false;App.render()" aria-label="Close chat"></button>
