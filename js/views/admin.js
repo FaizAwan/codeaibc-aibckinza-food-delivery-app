@@ -29,14 +29,14 @@ const AdminView = {
     const s=Store.state.surge;
     return `
     <div class="stats" style="margin-bottom:18px">
-      <div class="stat"><span class="l"><i data-lucide="trending-up"></i> GMV</span><span class="v hero-num">${Store.fmt(k.gmv)}</span><span class="d up">▲ 18% this week</span></div>
-      <div class="stat"><span class="l"><i data-lucide="package"></i> Orders</span><span class="v">${k.orders}</span><span class="d up">▲ 6%</span></div>
+      <div class="stat"><span class="l"><i data-lucide="trending-up"></i> GMV</span><span class="v hero-num">${Store.fmt(k.gmv)}</span><span class="d up"><i data-lucide="trending-up"></i> 18% this week</span></div>
+      <div class="stat"><span class="l"><i data-lucide="package"></i> Orders</span><span class="v">${k.orders}</span><span class="d up"><i data-lucide="trending-up"></i> 6%</span></div>
       <div class="stat"><span class="l"><i data-lucide="bike"></i> Active riders</span><span class="v">${k.riders}</span></div>
       <div class="stat"><span class="l"><i data-lucide="store"></i> Open restaurants</span><span class="v">${k.restaurants}</span></div>
       <div class="stat"><span class="l"><i data-lucide="clock"></i> Avg delivery</span><span class="v">${k.avg||32} min</span></div>
       <div class="stat"><span class="l"><i data-lucide="life-buoy"></i> Open tickets</span><span class="v" style="color:${k.openTickets?'var(--accent-deep)':'var(--success)'}">${k.openTickets}</span></div>
     </div>
-    <div class="section-t"><h2>Live operations map</h2><span class="badge ok">Redis geo · live</span></div>
+    <div class="section-t"><h2>Live operations map</h2><span class="badge ok"><i data-lucide="radio"></i> Redis geo · live</span></div>
     <div class="map-box" style="height:260px" role="img" aria-label="Map of active riders and orders">
       <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 15 H100 M0 32 H100 M0 48 H100 M20 0 V60 M45 0 V60 M70 0 V60 M90 0 V60" stroke="var(--grid)" stroke-width=".4"/>
@@ -44,7 +44,7 @@ const AdminView = {
         ${Store.state.orders.filter(o=>['placed','preparing','ready','picked_up'].includes(o.status)).slice(0,5).map((o,i)=>`<circle cx="${25+i*14}" cy="${44-(i%3)*8}" r="2.4" fill="var(--accent-deep)"/>`).join('')}
       </svg>
     </div>
-    <div class="section-t"><h2>Pricing controls</h2><span class="badge ${s.on?'err':'ok'}">${s.on?'⚡ Surge ACTIVE ×'+s.mult:'No surge'}</span></div>
+    <div class="section-t"><h2>Pricing controls</h2><span class="badge ${s.on?'err':'ok'}">${s.on?'<i data-lucide="zap"></i> Surge ACTIVE ×'+s.mult:'No surge'}</span></div>
     <div class="card row" style="margin-bottom:14px">
       <div class="field" style="flex:1;margin:0"><label for="surgecity">Surge city</label>
         <select id="surgecity">${['Karachi','Lahore','Islamabad','All'].map(c=>`<option ${s.city===c?'selected':''}>${c}</option>`).join('')}</select></div>
@@ -77,11 +77,11 @@ const AdminView = {
     return `<div class="tbl-wrap"><table>
       <thead><tr><th scope="col">Restaurant</th><th scope="col">City</th><th scope="col">Rating</th><th scope="col">Commission %</th><th scope="col">Featured</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
       <tbody>${Store.state.restaurants.map(r=>`<tr>
-        <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant cover',w:96,h:68,emoji:CUISINES[r.cuisine].icon,cls:'rthumb',sizes:'56px'})}<span>${r.name}</span></span></td>
+        <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant cover',w:96,h:68,cls:'rthumb',sizes:'56px'})}<span>${r.name}</span></span></td>
         <td>${r.city}</td><td>★ ${r.rating}</td>
         <td><input id="com_${r.id}" type="number" min="0" max="40" value="${r.commissionPct}" style="width:70px;min-height:36px;padding:6px 8px" aria-label="Commission % for ${r.name}">
           <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminSetCommission('${r.id}')">Save</button></td>
-        <td><button class="btn ${r.featured?'btn-primary':'btn-ghost'} btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')" aria-label="Toggle featured for ${r.name}">${r.featured?'★ Featured':'☆ Feature'}</button></td>
+        <td><button class="btn ${r.featured?'btn-primary':'btn-ghost'} btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')" aria-label="Toggle featured for ${r.name}"><i data-lucide="star"></i> ${r.featured?'Featured':'Feature'}</button></td>
         <td><span class="badge ${r.status==='Open'?'ok':'err'}">${r.status}</span></td>
         <td><button class="btn ${r.status==='Open'?'btn-danger':'btn-primary'} btn-sm" onclick="QuickBite.toggleRest('${r.id}')">${r.status==='Open'?'Suspend':'Approve'}</button></td></tr>`).join('')}</tbody>
     </table></div>
@@ -116,12 +116,12 @@ const AdminView = {
     </table></div>
     <div class="section-t"><h2>Featured banners (home screen)</h2><span class="badge info">${featured.length} featured</span></div>
     ${featured.length? `<div class="grid-rest">${featured.map(r=>`
-      <div class="card"><div class="rest-hero" style="border-radius:var(--r-m);margin-bottom:10px">${foodPic({img:r.cover,alt:r.name+' — featured restaurant cover',w:600,h:340,emoji:CUISINES[r.cuisine].icon,cls:'hero-img',sizes:'(max-width:600px) 90vw, 320px'})}</div>
-        <div class="row"><span style="font-size:1.6rem">${CUISINES[r.cuisine].icon}</span>
+      <div class="card"><div class="rest-hero" style="border-radius:var(--r-m);margin-bottom:10px">${foodPic({img:r.cover,alt:r.name+' — featured restaurant cover',w:600,h:340,cls:'hero-img',sizes:'(max-width:600px) 90vw, 320px'})}</div>
+        <div class="row"><span class="ic" style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);flex-shrink:0">${cuisineIcon(r.cuisine)}</span>
         <div class="grow"><strong>${r.name}</strong><div class="small muted">${r.city} · ★ ${r.rating}</div></div>
         <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminToggleFeatured('${r.id}')">Remove</button></div></div>`).join('')}</div>`
       : '<p class="small muted">No featured restaurants — feature some from the Restaurants tab.</p>'}
-    <p class="small muted" style="margin-top:10px">Featured restaurants appear first on the customer home with a ⭐ badge.</p>`;
+    <p class="small muted" style="margin-top:10px">Featured restaurants appear first on the customer home with a star badge.</p>`;
   },
   render_support(){
     const open=Store.state.tickets.filter(t=>t.status==='open');
@@ -135,7 +135,7 @@ const AdminView = {
         <td class="row"><button class="btn btn-primary btn-sm" onclick="QuickBite.adminResolveTicket('${t.id}',true)" ${t.amount?'':'disabled'}>Refund & resolve</button>
           <button class="btn btn-ghost btn-sm" onclick="QuickBite.adminResolveTicket('${t.id}',false)">Resolve</button></td></tr>`).join('')}</tbody>
     </table></div>`
-    : '<div class="empty card"><div class="big">🎉</div><p>No open tickets — the queue is clear.</p></div>'}
+    : '<div class="empty card"><div class="big"><i data-lucide="check-circle-2"></i></div><p>No open tickets — the queue is clear.</p></div>'}
     ${done.length? `<div class="section-t"><h2>Resolved</h2></div>
     <div class="tbl-wrap"><table>
       <thead><tr><th scope="col">Ticket</th><th scope="col">Order</th><th scope="col">Issue</th><th scope="col">Outcome</th></tr></thead>
@@ -148,7 +148,7 @@ const AdminView = {
     <div class="tbl-wrap"><table>
       <thead><tr><th scope="col">Order</th><th scope="col">Items</th><th scope="col">Customer</th><th scope="col">Payment</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
       <tbody>${Store.state.orders.map(o=>`<tr><td>${o.id}</td>
-        <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:(o.items[0]&&o.items[0].image)||'',alt:'Food from order '+o.id,w:96,h:68,emoji:'🍽️',cls:'rthumb',sizes:'56px'})}<span class="small">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</span></span></td>
+        <td><span class="row" style="flex-wrap:nowrap;gap:8px">${foodPic({img:(o.items[0]&&o.items[0].image)||'',alt:'Food from order '+o.id,w:96,h:68,cls:'rthumb',sizes:'56px'})}<span class="small">${o.items.map(i=>i.name+' ×'+i.qty).join(', ')}</span></span></td>
         <td>${o.customer}</td><td>${o.payment}</td><td>${Store.fmt(o.total)}</td>
         <td><span class="badge ${o.status==='delivered'?'ok':o.status==='rejected'?'err':'warn'}">${o.status.replace('_',' ')}</span></td></tr>`).join('')}</tbody>
     </table></div>

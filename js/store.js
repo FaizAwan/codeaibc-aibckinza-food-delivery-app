@@ -72,7 +72,7 @@ const Store = {
     const r=this.restaurant(restId);
     if(!r||!r.menu[cat]||!data.name.trim()||!(+data.price>0)) return false;
     const id=restId+'i'+Date.now();
-    r.menu[cat].push({id,name:data.name.trim(),price:Math.round(+data.price),emoji:data.emoji||'🍽️',
+    r.menu[cat].push({id,name:data.name.trim(),price:Math.round(+data.price),
       image:(typeof IMG!=='undefined'&&IMG[data.name.trim()])||'',tag:data.tag||null,available:true});
     this.log('item_added',data.name); this.emit('menu'); return true;
   },
@@ -84,7 +84,6 @@ const Store = {
       it.image=(typeof IMG!=='undefined'&&IMG[it.name])||it.image;
     }
     if(+fields.price>0) it.price=Math.round(+fields.price);
-    if(fields.emoji) it.emoji=fields.emoji;
     if(fields.tag!==undefined) it.tag=fields.tag||null;
     this.log('item_updated',it.name); this.emit('menu'); return true;
   },
@@ -155,7 +154,7 @@ const Store = {
     if(!c) this.state.cart={restId,items:[],promo:null};
     const ex=c.items.find(i=>i.key===key);
     if(ex) ex.qty++;
-    else c.items.push({key,id:item.id,name:item.name,emoji:item.emoji,image:item.image||'',
+    else c.items.push({key,id:item.id,name:item.name,image:item.image||'',
       unit:item.price+addSum,qty:1,spice:opts.spice||null,
       addons:addons.map(a=>a.name),note:opts.note||''});
     this.emit('cart');
@@ -193,7 +192,7 @@ const Store = {
   placeOrder(payload){
     const id='QB-'+Math.floor(1000+Math.random()*9000);
     const items=JSON.parse(JSON.stringify(this.state.cart.items))
-      .map(i=>({name:i.name,qty:i.qty,price:i.unit,emoji:i.emoji,image:i.image||'',spice:i.spice,addons:i.addons,note:i.note}));
+      .map(i=>({name:i.name,qty:i.qty,price:i.unit,image:i.image||'',spice:i.spice,addons:i.addons,note:i.note}));
     const o={id,restaurantId:payload.restId,customer:payload.customer,address:payload.address,
       items,...payload.totals,
       payment:payload.payment,sched:payload.sched||'ASAP',instructions:payload.instructions||'',

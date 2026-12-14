@@ -55,7 +55,7 @@ const CustomerView = {
         ${this.cities.map(c=>`<button class="chip" aria-pressed="${this.city===c}" onclick="CustomerView.city='${c}';App.render()">${c}</button>`).join('')}
       </div>
       <div class="chips" aria-label="Filters">
-        <button class="chip" aria-pressed="${this.ratingMin===4.5}" onclick="CustomerView.ratingMin=this.ratingMin?0:4.5;App.render()">★ 4.5+</button>
+        <button class="chip" aria-pressed="${this.ratingMin===4.5}" onclick="CustomerView.ratingMin=this.ratingMin?0:4.5;App.render()"><i data-lucide="star"></i> 4.5+</button>
         ${this.tags().map(t=>`<button class="chip" aria-pressed="${this.tagFilter===t}" onclick="CustomerView.tagFilter='${t}';App.render()">${t==='All'?'All tags':t}</button>`).join('')}
       </div>
       ${dishes.length?`<div class="section-t"><h2>Dishes matching “${this.search}”</h2><span class="badge info">${dishes.length} found</span></div>
@@ -201,7 +201,7 @@ const CustomerView = {
           <div class="field"><label for="atxt">Full address</label><input id="atxt" placeholder="House / street / area, city"></div>
           <div class="row"><button type="button" class="btn btn-primary btn-sm" onclick="QuickBite.saveAddress()">Save address</button>
           <button type="button" class="btn btn-ghost btn-sm" onclick="CustomerView.addAddr=false;App.render()">Cancel</button></div>
-        </div>`:`<button type="button" class="btn btn-ghost btn-sm" style="margin:-6px 0 14px" onclick="CustomerView.addAddr=true;App.render()">＋ Add new address</button>`}
+        </div>`:`<button type="button" class="btn btn-ghost btn-sm" style="margin:-6px 0 14px" onclick="CustomerView.addAddr=true;App.render()"><i data-lucide="plus"></i> Add new address</button>`}
         <div class="field"><label for="sched">Delivery time</label>
           <select id="sched"><option>ASAP (30–40 min)</option><option>Schedule +30 min</option><option>Schedule +1 hour</option><option>Tonight 8:00 PM</option></select></div>
         <div class="field"><label for="instr">Delivery instructions (optional)</label>
@@ -239,7 +239,7 @@ const CustomerView = {
         <span class="badge info" style="position:absolute;top:10px;left:10px">ETA ${o.status==='delivered'?'Delivered':Math.max(2,34-idx*6)+' min'}</span>
       </div>
       <ul class="timeline">${steps.map((s,i)=>`
-        <li class="${i<=idx?'done':''}"><span class="tdot">${i<=idx?'✓':i+1}</span><span class="tlab">${labels[s]}</span>
+        <li class="${i<=idx?'done':''}"><span class="tdot">${i<=idx?'<i data-lucide="check"></i>':i+1}</span><span class="tlab">${labels[s]}</span>
         ${s==='picked_up'&&i===idx?'<span class="badge warn">arriving soon</span>':''}</li>`).join('')}</ul>
       ${rider?`<div class="card row"><div class="item-emoji"><i data-lucide="bike"></i></div><div class="grow"><strong>${rider.name}</strong><div class="small muted">${rider.bike} · ★ ${rider.rating}</div></div>
         <a class="btn btn-ghost btn-sm" href="tel:+923001234567">Call</a></div>`:''}
@@ -258,11 +258,11 @@ const CustomerView = {
           <p class="small muted" style="margin-top:6px">Restaurant</p>
           <div class="row" role="radiogroup" aria-label="Rate restaurant">${[1,2,3,4,5].map(n=>`
             <button class="icon-btn" style="color:${n<=this.tmpRating.rest?'var(--accent-deep)':'var(--border-strong)'}" aria-label="${n} stars for restaurant"
-              onclick="CustomerView.tmpRating.rest=${n};App.render()">★</button>`).join('')}</div>
+              onclick="CustomerView.tmpRating.rest=${n};App.render()"><i data-lucide="star"></i></button>`).join('')}</div>
           <p class="small muted" style="margin-top:8px">Rider ${rider?rider.name:''}</p>
           <div class="row" role="radiogroup" aria-label="Rate rider">${[1,2,3,4,5].map(n=>`
             <button class="icon-btn" style="color:${n<=this.tmpRating.rider?'var(--accent-deep)':'var(--border-strong)'}" aria-label="${n} stars for rider"
-              onclick="CustomerView.tmpRating.rider=${n};App.render()">★</button>`).join('')}</div>
+              onclick="CustomerView.tmpRating.rider=${n};App.render()"><i data-lucide="star"></i></button>`).join('')}</div>
           <div class="row" style="margin-top:12px">
             <button class="btn btn-primary btn-sm" onclick="QuickBite.submitRating('${o.id}')">Submit rating</button>
             <button class="btn btn-ghost btn-sm" onclick="QuickBite.toast('Tip of Rs 100 sent to rider','ok')">Tip Rs 100</button>

@@ -158,7 +158,7 @@ const QuickBite = {
   },
   restAddItem(restId){
     const data={name:document.getElementById('nin').value,price:document.getElementById('nip').value,
-      emoji:document.getElementById('nie').value||'🍽️',tag:document.getElementById('nit').value||null};
+      tag:document.getElementById('nit').value||null};
     const cat=document.getElementById('nic').value;
     if(!data.name.trim()||!(+data.price>0)){ this.toast('Item needs a name and a price above 0','err'); return; }
     if(Store.addMenuItem(restId,cat,data)){
@@ -167,8 +167,7 @@ const QuickBite = {
     App.render();
   },
   restSaveItem(restId,itemId){
-    const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value,
-      emoji:document.getElementById('ee').value};
+    const fields={name:document.getElementById('en').value,price:document.getElementById('ep').value};
     if(Store.updateMenuItem(restId,itemId,fields)){ RestView.editId=null; this.toast('Item updated','ok'); }
     else this.toast('Price must be above 0','err');
     App.render();
@@ -239,7 +238,7 @@ const QuickBite = {
     o.items.forEach(i=>{
       const live=Object.values(r.menu).flat().find(m=>m.name===i.name);
       Store.state.cart.items.push({key:i.name+'|reorder',id:live?live.id:i.name,name:i.name,
-        emoji:i.emoji||'🍽️',unit:i.price,qty:i.qty,spice:i.spice||null,addons:i.addons||[],note:i.note||''});
+        image:i.image||'',unit:i.price,qty:i.qty,spice:i.spice||null,addons:i.addons||[],note:i.note||''});
     });
     CustomerView.trackingId=null;
     this.toast('Items added back to your cart','ok'); App.render();

@@ -28,7 +28,7 @@ const RestView = {
     return `
     <div class="wrap page">
       <div class="section-t" style="margin-top:0">
-        <div><h1>${r.name} <span class="badge ${r.closed?'err':'ok'}">● ${r.closed?'Closed':'Live'}</span></h1>
+        <div><h1>${r.name} <span class="badge ${r.closed?'err':'ok'}">${r.closed?'Closed':'Live'}</span></h1>
           <p class="muted small">Partner dashboard · ${r.city}</p></div>
         <div class="row">
           <button class="btn ${r.closed?'btn-primary':'btn-danger'} btn-sm" onclick="QuickBite.toggleStoreOpen('${r.id}')">
@@ -43,8 +43,8 @@ const RestView = {
     const s=this.stats(), est=this.prepEstimate();
     return `
     <div class="stats" style="margin-bottom:18px">
-      <div class="stat"><span class="l"><i data-lucide="wallet"></i> Revenue (delivered)</span><span class="v">${Store.fmt(s.rev)}</span><span class="d up">+12% vs last week</span></div>
-      <div class="stat"><span class="l"><i data-lucide="package"></i> Orders</span><span class="v">${s.orders}</span><span class="d up">+3 today</span></div>
+      <div class="stat"><span class="l"><i data-lucide="wallet"></i> Revenue (delivered)</span><span class="v">${Store.fmt(s.rev)}</span><span class="d up"><i data-lucide="trending-up"></i> +12% vs last week</span></div>
+      <div class="stat"><span class="l"><i data-lucide="package"></i> Orders</span><span class="v">${s.orders}</span><span class="d up"><i data-lucide="trending-up"></i> +3 today</span></div>
       <div class="stat"><span class="l"><i data-lucide="receipt"></i> Avg order value</span><span class="v">${Store.fmt(s.aov)}</span></div>
       <div class="stat"><span class="l"><i data-lucide="timer"></i> Est. prep time</span><span class="v">${est} min</span>
         <span class="d ${est>40?'down':'up'}">${est>40?'Queue is heavy — consider closing':'Queue is manageable'}</span></div>
@@ -79,8 +79,8 @@ const RestView = {
     const r=Store.restaurant(this.restId);
     return `
     <div class="row" style="margin-bottom:14px">
-      <button class="btn btn-primary btn-sm" onclick="RestView.adding=!RestView.adding;RestView.editId=null;App.render()">${this.adding?'− Cancel':'＋ Add item'}</button>
-      <button class="btn btn-ghost btn-sm" onclick="RestView.addCat=!RestView.addCat;App.render()">${this.addCat?'− Cancel':'＋ Add category'}</button>
+      <button class="btn btn-primary btn-sm" onclick="RestView.adding=!RestView.adding;RestView.editId=null;App.render()"><i data-lucide="${this.adding?'minus':'plus'}"></i> ${this.adding?'Cancel':'Add item'}</button>
+      <button class="btn btn-ghost btn-sm" onclick="RestView.addCat=!RestView.addCat;App.render()"><i data-lucide="${this.addCat?'minus':'plus'}"></i> ${this.addCat?'Cancel':'Add category'}</button>
     </div>
     ${this.addCat?`<div class="card row" style="margin-bottom:14px">
       <input id="newcat" placeholder="Category name, e.g. Drinks" style="flex:1" aria-label="New category name">
@@ -89,7 +89,6 @@ const RestView = {
       <div class="row">
         <div class="field" style="flex:2"><label for="nin">Item name</label><input id="nin" placeholder="e.g. Chicken Pulao"></div>
         <div class="field" style="flex:1"><label for="nip">Price (Rs)</label><input id="nip" type="number" min="1" placeholder="450"></div>
-        <div class="field" style="flex:1"><label for="nie">Emoji</label><input id="nie" maxlength="4" placeholder="🍛"></div>
       </div>
       <div class="row">
         <div class="field" style="flex:1"><label for="nic">Category</label>
@@ -98,7 +97,7 @@ const RestView = {
           <select id="nit"><option value="">None</option><option>Bestseller</option><option>Spicy</option><option>Veg</option></select></div>
         <div style="align-self:flex-end"><button class="btn btn-primary btn-sm" onclick="QuickBite.restAddItem('${r.id}')">Save item</button></div>
       </div>
-      <p class="small muted" style="margin-top:8px">A matching dish photo is attached automatically when the name matches our photo library.</p>
+      <p class="small muted" style="margin-top:8px"><i data-lucide="image"></i> A matching dish photo is attached automatically when the name matches our photo library.</p>
     </div>`:''}
     ${Object.entries(r.menu).map(([cat,items])=>`
       <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes',w:80,h:80,cls:'cat-thumb',sizes:'40px'}):''}${cat} <span class="badge">${items.length}</span></h2>
@@ -115,8 +114,7 @@ const RestView = {
       <div class="item-row" style="border-color:var(--primary)">
         <div class="grow">
           <div class="row"><div class="field" style="flex:2"><label for="en">Name</label><input id="en" value="${it.name}"></div>
-          <div class="field" style="flex:1"><label for="ep">Price</label><input id="ep" type="number" min="1" value="${it.price}"></div>
-          <div class="field" style="flex:1"><label for="ee">Emoji</label><input id="ee" maxlength="4" value="${it.emoji}"></div></div>
+          <div class="field" style="flex:1"><label for="ep">Price</label><input id="ep" type="number" min="1" value="${it.price}"></div></div>
           <div class="row"><button class="btn btn-primary btn-sm" onclick="QuickBite.restSaveItem('${r.id}','${it.id}')">Save</button>
           <button class="btn btn-ghost btn-sm" onclick="RestView.editId=null;App.render()">Cancel</button></div>
         </div></div>`;

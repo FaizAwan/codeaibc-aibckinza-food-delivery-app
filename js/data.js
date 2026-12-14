@@ -64,7 +64,7 @@ const COVER = {
   dessert:IU('1578985545062-69928b1d9587')
 };
 
-// Professional icon per cuisine (Lucide names) — replaces the old emoji glyphs
+// Professional icon per cuisine (Lucide names) — one consistent icon set app-wide
 const CUISINE_ICON = {
   bbq:'flame', karahi:'soup', burger:'sandwich', biryani:'utensils',
   pizza:'pizza', nihari:'soup', dessert:'cake'
@@ -107,32 +107,33 @@ function foodPic(o){
     ' style="aspect-ratio:' + o.w + '/' + o.h + '">';
 }
 
+// Menu seed data: [name, price] — imagery comes from IMG, icons from cuisineIcon
 const CUISINES = {
   bbq:{items:[
-    ['Chicken Tikka Boti','450','🔥'],['Seekh Kebab (4 pcs)','520','🍢'],
-    ['Malai Boti Roll','380','🌯'],['BBQ Platter Family','1850','🍽️'],
-    ['Mutton Karahi (Half)','1650','🥘'],['Naan','40','🫓']]},
+    ['Chicken Tikka Boti','450'],['Seekh Kebab (4 pcs)','520'],
+    ['Malai Boti Roll','380'],['BBQ Platter Family','1850'],
+    ['Mutton Karahi (Half)','1650'],['Naan','40']]},
   karahi:{items:[
-    ['Chicken Karahi (Full)','1750','🥘'],['Mutton White Karahi','2200','🍲'],
-    ['Chicken Handi','1450','🍛'],['Daal Makhani','420','🥣'],
-    ['Garlic Naan','60','🫓'],['Raita','120','🥗']]},
+    ['Chicken Karahi (Full)','1750'],['Mutton White Karahi','2200'],
+    ['Chicken Handi','1450'],['Daal Makhani','420'],
+    ['Garlic Naan','60'],['Raita','120']]},
   burger:{items:[
-    ['Zinger Burger','590','🍔'],['Beef Smash Burger','690','🍔'],
-    ['Loaded Fries','380','🍟'],['Chicken Wings (6)','560','🍗'],
-    ['Mighty Stack Double','990','🍔'],['Soft Drink','120','🥤']]},
+    ['Zinger Burger','590'],['Beef Smash Burger','690'],
+    ['Loaded Fries','380'],['Chicken Wings (6)','560'],
+    ['Mighty Stack Double','990'],['Soft Drink','120']]},
   biryani:{items:[
-    ['Chicken Biryani (Regular)','350','🍛'],['Chicken Biryani (Special)','480','🍛'],
-    ['Beef Biryani','420','🍛'],['Raita','90','🥗'],['Shami Kebab','120','🥩'],['Salad','60','🥗']]},
+    ['Chicken Biryani (Regular)','350'],['Chicken Biryani (Special)','480'],
+    ['Beef Biryani','420'],['Raita','90'],['Shami Kebab','120'],['Salad','60']]},
   pizza:{items:[
-    ['Chicken Fajita Medium','1250','🍕'],['Crown Crust Large','1890','🍕'],
-    ['Garlic Bread','350','🥖'],['BBQ Chicken Slice Deal','990','🍕'],
-    ['Cheesy Dip','180','🧀'],['Soft Drink','120','🥤']]},
+    ['Chicken Fajita Medium','1250'],['Crown Crust Large','1890'],
+    ['Garlic Bread','350'],['BBQ Chicken Slice Deal','990'],
+    ['Cheesy Dip','180'],['Soft Drink','120']]},
   nihari:{items:[
-    ['Nihari (Single)','550','🍲'],['Nihari Family Pot','1900','🍲'],
-    ['Haleem Bowl','450','🥣'],['Maghaz','280','🍲'],['Naan','40','🫓'],['Lassi','180','🥛']]},
+    ['Nihari (Single)','550'],['Nihari Family Pot','1900'],
+    ['Haleem Bowl','450'],['Maghaz','280'],['Naan','40'],['Lassi','180']]},
   dessert:{items:[
-    ['Kulfi Falooda','380','🍨'],['Gulab Jamun (4)','320','🍮'],
-    ['Chocolate Lava Cake','550','🍰'],['Rabri','420','🥛'],['Brownie Sundae','620','🍨'],['Kheer','300','🍮']]}
+    ['Kulfi Falooda','380'],['Gulab Jamun (4)','320'],
+    ['Chocolate Lava Cake','550'],['Rabri','420'],['Brownie Sundae','620'],['Kheer','300']]}
 };
 // dietary / popularity tags per dish (used by filters & menu badges)
 const ITEM_TAGS = {
@@ -168,12 +169,10 @@ const RESTAURANTS = [
   id:'r'+(i+1), name:r[0], city:r[1], cuisine:r[2], rating:r[3], eta:r[4],
   minOrder:300, deliveryFee:r[6], status:r[7], commissionPct:18,
   cover: COVER[r[2]] || '',
-  // NOTE: the reduce already builds the menu object — no Object.fromEntries here
-  // (fromEntries on a plain object throws "object is not iterable").
   // Prices are converted to numbers so cart maths (price + add-ons) adds correctly.
   menu: Object.entries(CUISINES[r[2]].items).reduce((acc,[,v],idx)=>{
     const cat = idx<2 ? 'Signatures' : idx<4 ? 'Mains' : 'Sides & Extras';
-    (acc[cat]=acc[cat]||[]).push({id:'r'+(i+1)+'i'+idx,name:v[0],price:+v[1],emoji:v[2],
+    (acc[cat]=acc[cat]||[]).push({id:'r'+(i+1)+'i'+idx,name:v[0],price:+v[1],
       image:IMG[v[0]]||'',tag:ITEM_TAGS[v[0]]||null,available:true});
     return acc;
   },{})
