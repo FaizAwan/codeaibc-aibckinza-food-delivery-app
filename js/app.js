@@ -1,0 +1,163 @@
+// App shell: routing, auth/role picker, toasts, global actions
+const App = { view:'login' };
+
+App.routes = { customer:CustomerView, restaurant:RestView, rider:RiderView, admin:AdminView };
+
+App.render = function(){
+  const root=document.getElementById('app');
+  if(App.view==='login'){ root.innerHTML=App.loginScreen(); }
+  else{
+    const v=App.routes[App.view];
+    root.innerHTML= App.shell(v.render());
+  }
+  if(window.lucide) lucide.createIcons();
+  if(App.view==='rider') RiderView.startCountdown();
+};
+
+App.shell = function(content){
+  const names={customer:'Customer App',restaurant:'Restaurant Dashboard',rider:'Rider App',admin:'Super Admin'};
+  return `
+  <header class="topbar"><div class="wrap topbar-in">
+    <a href="#" class="logo" onclick="App.go('login');return false">⚡Quick<span class="bite">Bite</span></a>
+    <span class="badge info mobile-only">${names[App.view]}</span>
+    <nav class="row spacer" aria-label="Interface switcher" style="justify-content:flex-end">
+      ${Object.entries(names).map(([k,n])=>`<button class="chip" aria-pressed="${App.view===k}" onclick="App.go('${k}')">${n.replace(' App','').replace(' Dashboard','').replace(' Super','')}</button>`).join('')}
+    </nav>
+    <button class="icon-btn" onclick="App.go('login')" aria-label="Log out"><i data-lucide="log-out"></i></button>
+  </div></header>${content}`;
+};
+
+App.go = function(v){
+  App.view=v; CustomerView.cartOpen=false; CustomerView.checkout=false;
+  window.scrollTo(0,0); App.render();
+};
+
+App.loginScreen = function(){
+  return `
+  <div class="login"><div class="login-card">
+    <div>
+      <span class="logo" style="font-size:1.5rem">⚡Quick<span class="bite">Bite</span></span>
+      <h1 style="margin-top:14px">Pakistan's food, <span class="grad">delivered in minutes.</span></h1>
+      <p class="muted" style="margin-top:10px;max-width:46ch">One platform, four experiences. Order from Karachi, Lahore & Islamabad's best kitchens, run your restaurant, deliver and earn, or operate the whole network live.</p>
+      <div class="trust">
+        <span>🔒 Secure payments</span><span>⭐ 4.8 avg rating</span><span>🛵 1,200+ riders</span><span>💳 JazzCash · EasyPaisa · COD</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:1.1rem">Choose a demo account</h2>
+      <p class="small muted" style="margin:4px 0 14px">Each role opens a fully working interface sharing one live order engine.</p>
+      <div class="role-grid">
+        <button class="role-btn" onclick="App.go('customer')"><span class="ic">🍔</span><span><strong>Customer — Ayesha</strong><small>Browse, order & track live</small></span></button>
+        <button class="role-btn" onclick="App.go('restaurant')"><span class="ic">👨‍🍳</span><span><strong>Restaurant — Karahi Kings</strong><small>Accept orders, manage menu</small></span></button>
+        <button class="role-btn" onclick="App.go('rider')"><span class="ic">🛵</span><span><strong>Rider — Bilal Ahmed</strong><small>Offers, navigation & earnings</small></span></button>
+        <button class="role-btn" onclick="App.go('admin')"><span class="ic">🛡️</span><span><strong>Super Admin</strong><small>GMV, live map & approvals</small></span></button>
+      </div>
+      <p class="small muted" style="margin-top:12px">Demo data resets via the reset button in the header of any screen. Data lives only in this browser (localStorage).</p>
+    </div>
+  </div></div>`;
+};
+
+// ---------- global actions ----------
+const QuickBite = {
+  toast(msg,kind){
+    const t=document.createElement('div'); t.className='toast '+(kind||''); t.textContent=msg;
+    document.getElementById('toasts').appendChild(t);
+    setTimeout(()=>t.remove(),3800);
+  },
+  beep(){
+    try{ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.connect(g); g.connect(ctx.destination); o.frequency.value=880; g.gain.value=.08;
+      o.start(); o.stop(ctx.currentTime+.18);
+    }catch(e){}
+  },
+  add(restId,itemId){
+    const r=Store.restaurant(restId), it=Object.values(r.menu).flat().find(i=>i.id===itemId);
+    if(Store.state.cart && Store.state.cart.restId!==restId){
+      this.toast('Cart already has items from another restaurant','err'); return;
+    }
+    Store.addToCart(restId,it); this.toast(it.name+' added to cart','ok'); App.render();
+  },
+  place(e){
+    e.preventDefault();
+    const t=Store.totals(); if(!t) return;
+    const o=Store.placeOrder({
+      restId:Store.state.cart?Store.state.cart.restId:null,
+      customer:'Ayesha Siddiqui',
+      address:document.getElementById('addr').value,
+      payment:document.getElementById('pay').value, totals:t});
+    CustomerView.checkout=false; CustomerView.trackingId=o.id;
+    this.toast('Order '+o.id+' placed! Restaurant notified 🔔','ok');
+    App.render();
+  },
+  advance(id,to){
+    if(Store.transition(id,to)){ this.toast('Order '+id+' → '+to.replace('_',' '),'ok'); App.render(); }
+  },
+  reject(id){
+    const o=Store.order(id); if(!o) return;
+    if(confirm('Reject order '+id+'? The customer will be refunded.')){
+      o.status='rejected'; o.events.push(['rejected',Date.now()]); Store.log('order_rejected',id);
+      Store.emit('order:update',o); this.toast('Order '+id+' rejected','err'); App.render();
+    }
+  },
+  toggleItem(restId,itemId){
+    const r=Store.restaurant(restId);
+    Object.values(r.menu).flat().forEach(i=>{ if(i.id===itemId) i.available=!i.available; });
+    Store.log('item_toggled',itemId); Store.emit('menu'); this.toast('Availability updated','ok'); App.render();
+  },
+  toggleOnline(){
+    const r=Store.rider('rd1'); r.online=!r.online;
+    Store.log('rider_'+(r.online?'online':'offline'),'rd1'); Store.emit('rider');
+    this.toast(r.online?'You are online — offers incoming 🛵':'You are offline','ok'); App.render();
+  },
+  acceptOffer(id){
+    if(Store.acceptOffer(id,'rd1')){ this.toast('Offer accepted — head to the restaurant!','ok'); App.render(); }
+    else this.toast('Offer expired','err');
+  },
+  declineOffer(id){ delete Store.state.riderOffers[id]; Store.emit('rider'); this.toast('Offer declined'); App.render(); },
+  completeDelivery(id){
+    const val=document.getElementById('otp').value.trim();
+    const o=Store.order(id);
+    if(val!==o.otp){ this.toast('Wrong OTP — ask the customer again','err'); return; }
+    Store.transition(id,'delivered'); this.toast('Delivery complete! Rs '+(o.riderPayout||180)+' added 🎉','ok'); App.render();
+  },
+  toggleRest(id){
+    const r=Store.restaurant(id); r.status=r.status==='Open'?'Suspended':'Open';
+    Store.log('restaurant_'+r.status.toLowerCase(),id); Store.emit('admin');
+    this.toast(r.name+' is now '+r.status, r.status==='Open'?'ok':'err'); App.render();
+  },
+  toggleRider(id){
+    const r=Store.rider(id); r.online=!r.online; Store.emit('admin');
+    this.toast(r.name+' set '+(r.online?'online':'offline'),'ok'); App.render();
+  }
+};
+
+// rider offer countdown (30s, then expires)
+RiderView.startCountdown = function(){
+  clearInterval(RiderView.offerTimer);
+  const offs=Object.keys(Store.state.riderOffers);
+  if(!offs.length) return;
+  RiderView.offerLeft=30;
+  RiderView.offerTimer=setInterval(()=>{
+    RiderView.offerLeft--;
+    const el=document.getElementById('cd');
+    if(el) el.textContent=RiderView.offerLeft+'s';
+    if(RiderView.offerLeft<=0){
+      offs.forEach(id=>delete Store.state.riderOffers[id]);
+      clearInterval(RiderView.offerTimer);
+      QuickBite.toast('Offer expired','err'); App.render();
+    }
+  },1000);
+};
+
+// cross-view real-time reactions (the "Socket.io" of the demo)
+Store.on((type,payload)=>{
+  if(type==='order:new'){ QuickBite.beep(); QuickBite.toast('🔔 New order '+payload.id+' — Rs '+payload.total); }
+  if(type==='order:update'&&payload.status==='ready'){ QuickBite.toast('🛵 Order '+payload.id+' is ready — rider offer sent'); }
+  if(type==='order:update'&&App.view==='customer'&&CustomerView.trackingId===payload.id){ /* re-render handled below */ }
+  if(type!=='cart') App.render();
+});
+
+Store.init();
+Store.normaliseEvents();
+App.render();
