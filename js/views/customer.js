@@ -38,7 +38,7 @@ const CustomerView = {
   guestBanner(){
     if(!App.guest) return '';
     return `<div class="card row" style="margin-bottom:16px;border-color:var(--accent)">
-      <span style="flex:1">👀 You're browsing as a <strong>guest</strong>. Log in to place orders.</span>
+      <span style="flex:1;display:flex;gap:8px;align-items:center"><i data-lucide="eye"></i> You're browsing as a <strong>&nbsp;guest</strong>. Log in to place orders.</span>
       <button class="btn btn-primary btn-sm" onclick="App.guest=false;App.go('login')">Log in</button></div>`;
   },
 
@@ -46,7 +46,7 @@ const CustomerView = {
     const open=this.list(), dishes=this.dishResults();
     return `
     <div class="wrap page">
-      <h1 style="font-size:clamp(1.6rem,3.5vw,2.2rem);letter-spacing:-.02em">Hungry, ${App.guest?'Guest':'Ayesha'}? 🍴</h1>
+      <h1 style="font-size:clamp(1.6rem,3.5vw,2.2rem);letter-spacing:-.02em">Hungry, ${App.guest?'Guest':'Ayesha'}?</h1>
       <p class="muted" style="margin:6px 0 18px">Delivering across Karachi, Lahore & Islamabad in 30 minutes on average.</p>
       ${this.guestBanner()}
       <div class="field"><label for="q">Search restaurants & dishes</label>
@@ -64,12 +64,12 @@ const CustomerView = {
       ${open.length? `<div class="grid-rest">${open.map((r,idx)=>`
         <button class="rest-card" onclick="CustomerView.activeRest='${r.id}';App.render()" aria-label="Open ${r.name}">
           <div class="rest-hero">${foodPic({img:r.cover,alt:r.name+' — '+r.cuisine+' restaurant in '+r.city,
-            w:600,h:340,emoji:CUISINES[r.cuisine].icon,cls:'hero-img',eager:idx<2,
+            w:600,h:340,eager:idx<2,
             sizes:'(max-width:600px) 90vw, 320px'})}</div>
-          <div class="rest-body"><h3>${r.name} ${r.featured?'<span class="badge warn">⭐ Featured</span>':''}</h3>
+          <div class="rest-body"><h3>${r.name} ${r.featured?'<span class="badge warn"><i data-lucide="star"></i> Featured</span>':''}</h3>
             <div class="meta-row"><span class="star">★ ${r.rating}</span><span>${r.eta} min</span><span>Rs ${r.deliveryFee} delivery</span><span>${r.city}</span></div>
           </div></button>`).join('')}</div>`
-      : `<div class="empty card"><div class="big">🔍</div><p>No restaurants match your filters.</p></div>`}
+      : `<div class="empty card"><div class="big"><i data-lucide="search"></i></div><p>No restaurants match your filters.</p></div>`}
       ${this.cartBar()}
     </div>`;
   },
@@ -77,7 +77,7 @@ const CustomerView = {
   dishRow(r,i){
     if(this.tagFilter!=='All'&&i.tag!==this.tagFilter) return '';
     return `<div class="item-row ${i.available?'':'oos'}">
-      ${foodPic({img:i.image,alt:i.name+' at '+r.name,w:160,h:160,emoji:i.emoji,cls:'item-thumb',sizes:'80px'})}
+      ${foodPic({img:i.image,alt:i.name+' at '+r.name,w:160,h:160,cls:'item-thumb',sizes:'80px'})}
       <div class="grow"><strong>${i.name}</strong>
         <div class="small muted">${r.name} · ${r.city} · ${r.eta} min</div>
         <div class="price">${Store.fmt(i.price)} ${i.tag?`<span class="badge info">${i.tag}</span>`:''}</div></div>
@@ -90,12 +90,12 @@ const CustomerView = {
     return `
     <div class="wrap page">
       <button class="btn btn-ghost btn-sm" onclick="CustomerView.activeRest=null;App.render()">← All restaurants</button>
-      <div class="section-t"><div><h1>${r.name}</h1><p class="muted small">${CUISINES[r.cuisine].icon} ${r.cuisine} · ${r.city} · ★ ${r.rating} · ${r.eta} min</p></div></div>
+      <div class="section-t"><div><h1>${r.name}</h1><p class="muted small">${cuisineIcon(r.cuisine)} ${r.cuisine} · ${r.city} · ★ ${r.rating} · ${r.eta} min</p></div></div>
       ${Object.entries(r.menu).map(([cat,items])=>`
-        <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes at '+r.name,w:80,h:80,emoji:'🍽️',cls:'cat-thumb',sizes:'40px'}):''}${cat}</h2>
+        <h2 class="menu-cat">${items.length&&items[0].image?foodPic({img:items[0].image,alt:cat+' category dishes at '+r.name,w:80,h:80,cls:'cat-thumb',sizes:'40px'}):''}${cat}</h2>
         ${items.map(it=>`
           <div class="item-row ${it.available?'':'oos'}">
-            ${foodPic({img:it.image,alt:it.name+' at '+r.name,w:160,h:160,emoji:it.emoji,cls:'item-thumb',sizes:'80px'})}
+            ${foodPic({img:it.image,alt:it.name+' at '+r.name,w:160,h:160,cls:'item-thumb',sizes:'80px'})}
             <div class="grow"><strong>${it.name}</strong> ${it.tag?`<span class="badge info">${it.tag}</span>`:''}
               <div class="price">${Store.fmt(it.price)}</div>
               ${it.available?'':'<span class="badge err">Out of stock</span>'}</div>
@@ -121,7 +121,7 @@ const CustomerView = {
     <div class="drawer" role="dialog" aria-modal="true" aria-label="Customise ${it.name}">
       <button class="scrim" onclick="CustomerView.detail=null;App.render()" aria-label="Close"></button>
       <div class="panel">
-        ${foodPic({img:it.image,alt:it.name+' — '+r.name,w:800,h:450,emoji:it.emoji,cls:'detail-hero',eager:true,sizes:'440px'})}
+        ${foodPic({img:it.image,alt:it.name+' — '+r.name,w:800,h:450,cls:'detail-hero',eager:true,sizes:'440px'})}
         <div class="row"><div class="grow"><h2>${it.name}</h2><p class="small muted">${r.name} · ${r.eta} min</p></div>
           <button class="icon-btn" onclick="CustomerView.detail=null;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <h3 class="menu-cat">Spice level</h3>
@@ -167,14 +167,14 @@ const CustomerView = {
         <div class="row"><h2 style="flex:1">Your cart</h2><button class="icon-btn" onclick="CustomerView.cartOpen=false;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
         <p class="muted small">From ${r.name} · ${r.eta} min</p><div class="divider"></div>
         ${c.items.map(i=>`<div class="item-row">
-          ${foodPic({img:i.image,alt:i.name,w:120,h:120,emoji:i.emoji,cls:'item-thumb',sizes:'64px'})}
+          ${foodPic({img:i.image,alt:i.name,w:120,h:120,cls:'item-thumb',sizes:'64px'})}
           <div class="grow"><strong>${i.name}</strong>
-            <div class="small muted">${[i.spice?'🌶 '+i.spice:null,...(i.addons||[]).map(a=>'＋ '+a),i.note?'📝 '+i.note:null].filter(Boolean).join(' · ')||'Standard'}</div>
+            <div class="small muted">${[i.spice?'Spice: '+i.spice:null,...(i.addons||[]).map(a=>'Add-on: '+a),i.note?'Note: '+i.note:null].filter(Boolean).join(' · ')||'Standard'}</div>
             <div class="price">${Store.fmt(i.unit*i.qty)}</div></div>
           <span class="qty"><button onclick="Store.setQty('${safe(i.key)}',-1)" aria-label="Decrease">−</button>${i.qty}<button onclick="Store.setQty('${safe(i.key)}',1)" aria-label="Increase">+</button></span></div>`).join('')}
         <div class="field" style="margin-top:14px"><label for="promo">Promo code</label>
           <div class="row"><input id="promo" placeholder="QUICK10" style="flex:1">
-          <button class="btn btn-ghost btn-sm" onclick="const res=Store.applyPromo(document.getElementById('promo').value);QuickBite.toast(res.msg||(res.ok?'Promo applied 🎉':''),res.ok?'ok':'err');App.render()">Apply</button></div></div>
+          <button class="btn btn-ghost btn-sm" onclick="const res=Store.applyPromo(document.getElementById('promo').value);QuickBite.toast(res.msg||(res.ok?'Promo applied':''),res.ok?'ok':'err');App.render()">Apply</button></div></div>
         <div class="divider"></div>
         ${[['Subtotal',t.subtotal],['Discount',t.disc?'−'+t.disc:null],['Delivery fee',t.fee],['Tax (5%)',t.tax],['Total',t.total]].filter(x=>x[1]!==null)
           .map(([l,v],i,arr)=>`<div class="row" style="justify-content:space-between;${i===arr.length-1?'font-weight:700;font-size:1.05rem':''}"><span class="${i===arr.length-1?'':'muted'}">${l}</span><span>${Store.fmt(v)}</span></div>`).join('')}
@@ -185,7 +185,7 @@ const CustomerView = {
   renderCheckout(){
     const t=Store.totals(); if(!t){ this.checkout=false; return this.render(); }
     if(App.guest) return `<div class="wrap page" style="max-width:640px"><div class="empty card">
-      <div class="big">🔐</div><h1 style="font-size:1.3rem">Log in to check out</h1>
+      <div class="big"><i data-lucide="lock"></i></div><h1 style="font-size:1.3rem">Log in to check out</h1>
       <p class="muted small" style="margin:8px 0 16px">Your cart is saved — it will be waiting after login.</p>
       <button class="btn btn-primary btn-block" onclick="App.guest=false;App.go('login')">Log in / Sign up</button></div></div>`;
     return `
@@ -210,7 +210,7 @@ const CustomerView = {
           <select id="pay"><option>Cash on Delivery</option><option>JazzCash</option><option>EasyPaisa</option><option>Card (Stripe test mode)</option></select></div>
         <div class="card" style="margin-bottom:16px">
           <div class="row" style="justify-content:space-between"><span class="muted">Order total</span><strong style="font-size:1.2rem;color:var(--primary)">${Store.fmt(t.total)}</strong></div>
-          <p class="small muted" style="margin-top:6px">🔒 Secure checkout · live tracking · delivery OTP</p></div>
+          <p class="small muted" style="margin-top:6px"><i data-lucide="lock"></i> Secure checkout · live tracking · delivery OTP</p></div>
         <button class="btn btn-primary btn-block" type="submit">Place order · ${Store.fmt(t.total)}</button>
       </form>
     </div>`;
@@ -220,14 +220,14 @@ const CustomerView = {
     const o=Store.order(this.trackingId); if(!o){ this.trackingId=null; return this.render(); }
     const steps=['placed','accepted','preparing','ready','picked_up','delivered'];
     const idx=steps.indexOf(o.status);
-    const labels={placed:'Order confirmed',accepted:'Restaurant accepted',preparing:'Preparing your food',ready:'Ready for pickup',picked_up:'Rider on the way',delivered:'Delivered — enjoy! 🎉'};
+    const labels={placed:'Order confirmed',accepted:'Restaurant accepted',preparing:'Preparing your food',ready:'Ready for pickup',picked_up:'Rider on the way',delivered:'Delivered — enjoy!'};
     const rider=o.riderId?Store.rider(o.riderId):null;
     const rx=30+idx*12, ry=70-Math.min(idx*10,50);
     const rated=Store.ratingFor(o.id);
     return `
     <div class="wrap page" style="max-width:640px">
       <div class="row"><h1 style="flex:1">Order ${o.id}</h1><span class="badge ${o.status==='delivered'?'ok':'warn'}">${o.status.replace('_',' ')}</span></div>
-      ${o.sched&&o.sched!=='ASAP (30–40 min)'?`<p class="small muted">🕒 Scheduled: ${o.sched}</p>`:''}
+      ${o.sched&&o.sched!=='ASAP (30–40 min)'?`<p class="small muted"><i data-lucide="clock"></i> Scheduled: ${o.sched}</p>`:''}
       <div class="map-box" role="img" aria-label="Live map showing rider position">
         <svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 20 H100 M0 45 H100 M0 68 H100 M25 0 V80 M55 0 V80 M80 0 V80" stroke="var(--grid)" stroke-width=".6"/>
@@ -241,19 +241,19 @@ const CustomerView = {
       <ul class="timeline">${steps.map((s,i)=>`
         <li class="${i<=idx?'done':''}"><span class="tdot">${i<=idx?'✓':i+1}</span><span class="tlab">${labels[s]}</span>
         ${s==='picked_up'&&i===idx?'<span class="badge warn">arriving soon</span>':''}</li>`).join('')}</ul>
-      ${rider?`<div class="card row"><div class="item-emoji">🛵</div><div class="grow"><strong>${rider.name}</strong><div class="small muted">${rider.bike} · ★ ${rider.rating}</div></div>
+      ${rider?`<div class="card row"><div class="item-emoji"><i data-lucide="bike"></i></div><div class="grow"><strong>${rider.name}</strong><div class="small muted">${rider.bike} · ★ ${rider.rating}</div></div>
         <a class="btn btn-ghost btn-sm" href="tel:+923001234567">Call</a></div>`:''}
       <div class="card" style="margin-top:14px"><strong>Delivery OTP: <span style="color:var(--primary);letter-spacing:.3em">${o.otp}</span></strong>
         <p class="small muted">Share this code with your rider at handover.</p></div>
       <div class="divider"></div>
       ${o.items.map(i=>`<div class="row" style="justify-content:space-between">
-        <span class="row" style="gap:8px">${foodPic({img:i.image,alt:i.name,w:80,h:80,emoji:i.emoji||'🍽️',cls:'item-thumb',sizes:'48px'})}<span>${i.name} × ${i.qty}</span></span>
+        <span class="row" style="gap:8px">${foodPic({img:i.image,alt:i.name,w:80,h:80,cls:'item-thumb',sizes:'48px'})}<span>${i.name} × ${i.qty}</span></span>
         <span>${Store.fmt(i.price*i.qty)}</span></div>`).join('')}
       <div class="row" style="justify-content:space-between;font-weight:700;margin-top:8px"><span>Total (${o.payment})</span><span>${Store.fmt(o.total)}</span></div>
       ${o.status==='delivered'?(rated?`
-        <div class="card" style="margin-top:16px"><strong>Thanks for your rating! ⭐</strong>
+        <div class="card" style="margin-top:16px"><strong>Thanks for your rating!</strong>
           <p class="small muted">Restaurant ${'★'.repeat(rated.restStars)} · Rider ${'★'.repeat(rated.riderStars)}${rated.tip?' · Tip '+Store.fmt(rated.tip):''}</p>
-          <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="QuickBite.reorder('${o.id}')">↻ Reorder</button></div>`:`
+          <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="QuickBite.reorder('${o.id}')"><i data-lucide="rotate-ccw"></i> Reorder</button></div>`:`
         <div class="card" style="margin-top:16px"><strong>Rate your experience</strong>
           <p class="small muted" style="margin-top:6px">Restaurant</p>
           <div class="row" role="radiogroup" aria-label="Rate restaurant">${[1,2,3,4,5].map(n=>`
@@ -265,10 +265,10 @@ const CustomerView = {
               onclick="CustomerView.tmpRating.rider=${n};App.render()">★</button>`).join('')}</div>
           <div class="row" style="margin-top:12px">
             <button class="btn btn-primary btn-sm" onclick="QuickBite.submitRating('${o.id}')">Submit rating</button>
-            <button class="btn btn-ghost btn-sm" onclick="QuickBite.toast('Tip of Rs 100 sent to rider ❤️','ok')">Tip Rs 100</button>
-            <button class="btn btn-ghost btn-sm" onclick="QuickBite.reorder('${o.id}')">↻ Reorder</button></div></div>`)
+            <button class="btn btn-ghost btn-sm" onclick="QuickBite.toast('Tip of Rs 100 sent to rider','ok')">Tip Rs 100</button>
+            <button class="btn btn-ghost btn-sm" onclick="QuickBite.reorder('${o.id}')"><i data-lucide="rotate-ccw"></i> Reorder</button></div></div>`)
       :`<button class="btn btn-ghost btn-block" style="margin-top:16px" onclick="CustomerView.trackingId=null;App.render()">Back to home</button>`}
-      <button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="CustomerView.chatOpen=true;App.render()">💬 Support chat</button>
+      <button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="CustomerView.chatOpen=true;App.render()"><i data-lucide="message-circle"></i> Support chat</button>
     </div>`;
   },
 
@@ -283,7 +283,7 @@ const CustomerView = {
           ${this.chatMsgs.map(m=>`<div class="small" style="max-width:85%;padding:10px 14px;border-radius:14px;${m.me
             ?'background:var(--primary);color:#fff;justify-self:end;border-bottom-right-radius:4px'
             :'background:var(--surface2);border:1px solid var(--border);justify-self:start;border-bottom-left-radius:4px'}">${m.t}</div>`).join('')
-            ||'<p class="muted small">Hi Ayesha 👋 How can we help with your order?</p>'}
+            ||'<p class="muted small">Hi Ayesha — how can we help with your order?</p>'}
         </div>
         <div class="row" style="margin-top:14px"><input id="chatin" placeholder="Type a message…" style="flex:1"
           onkeydown="if(event.key==='Enter')QuickBite.sendChat()">

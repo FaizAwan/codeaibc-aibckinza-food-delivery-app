@@ -64,23 +64,38 @@ const COVER = {
   dessert:IU('1578985545062-69928b1d9587')
 };
 
-// Branded fallback: replaces a failed <img> with a tasteful placeholder tile
+// Professional icon per cuisine (Lucide names) — replaces the old emoji glyphs
+const CUISINE_ICON = {
+  bbq:'flame', karahi:'soup', burger:'sandwich', biryani:'utensils',
+  pizza:'pizza', nihari:'soup', dessert:'cake'
+};
+function cuisineIcon(c){
+  return '<i data-lucide="' + (CUISINE_ICON[c] || 'utensils') + '"></i>';
+}
+
+// Neutral branded placeholder: inline utensils SVG used when a photo is missing
+// or fails to load (replaces the old emoji placeholder).
+const FOOD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>'
+  + '<path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
+
+// Branded fallback: replaces a failed <img> with a neutral SVG placeholder tile
 window.imgFail = function(img){
   const d = document.createElement('div');
   d.className = 'img-fallback ' + (img.className || '');
   d.style.aspectRatio = img.style.aspectRatio || '4/3';
   d.setAttribute('role','img');
   d.setAttribute('aria-label', img.alt || 'Food image unavailable');
-  d.textContent = img.dataset.emoji || '🍽️';
+  d.innerHTML = FOOD_SVG;
   img.replaceWith(d);
 };
 
 // Shared responsive <img> builder: srcset for small/large screens, explicit
 // dimensions (no CLS), lazy loading below the fold, graceful branded fallback.
-// o = {img, alt, w, h, cls, emoji, eager, sizes}
+// o = {img, alt, w, h, cls, eager, sizes}
 function foodPic(o){
   if(!o.img) {
-    return '<div class="img-fallback ' + (o.cls||'') + '" style="aspect-ratio:' + o.w + '/' + o.h + '" role="img" aria-label="' + (o.alt||'Food image') + '">' + (o.emoji||'🍽️') + '</div>';
+    return '<div class="img-fallback ' + (o.cls||'') + '" style="aspect-ratio:' + o.w + '/' + o.h + '" role="img" aria-label="' + (o.alt||'Food image') + '">' + FOOD_SVG + '</div>';
   }
   const small = Math.round(o.w * 0.6), big = o.w * 2;
   return '<img src="' + o.img + '&w=' + o.w + '"' +
@@ -88,34 +103,34 @@ function foodPic(o){
     ' sizes="' + (o.sizes || (o.w + 'px')) + '"' +
     ' alt="' + o.alt + '" width="' + o.w + '" height="' + o.h + '"' +
     ' class="' + (o.cls||'') + '" loading="' + (o.eager ? 'eager' : 'lazy') + '" decoding="async"' +
-    ' onerror="imgFail(this)" data-emoji="' + (o.emoji||'🍽️') + '"' +
+    ' onerror="imgFail(this)"' +
     ' style="aspect-ratio:' + o.w + '/' + o.h + '">';
 }
 
 const CUISINES = {
-  bbq:{icon:'🍖',items:[
+  bbq:{items:[
     ['Chicken Tikka Boti','450','🔥'],['Seekh Kebab (4 pcs)','520','🍢'],
     ['Malai Boti Roll','380','🌯'],['BBQ Platter Family','1850','🍽️'],
     ['Mutton Karahi (Half)','1650','🥘'],['Naan','40','🫓']]},
-  karahi:{icon:'🥘',items:[
+  karahi:{items:[
     ['Chicken Karahi (Full)','1750','🥘'],['Mutton White Karahi','2200','🍲'],
     ['Chicken Handi','1450','🍛'],['Daal Makhani','420','🥣'],
     ['Garlic Naan','60','🫓'],['Raita','120','🥗']]},
-  burger:{icon:'🍔',items:[
+  burger:{items:[
     ['Zinger Burger','590','🍔'],['Beef Smash Burger','690','🍔'],
     ['Loaded Fries','380','🍟'],['Chicken Wings (6)','560','🍗'],
     ['Mighty Stack Double','990','🍔'],['Soft Drink','120','🥤']]},
-  biryani:{icon:'🍛',items:[
+  biryani:{items:[
     ['Chicken Biryani (Regular)','350','🍛'],['Chicken Biryani (Special)','480','🍛'],
     ['Beef Biryani','420','🍛'],['Raita','90','🥗'],['Shami Kebab','120','🥩'],['Salad','60','🥗']]},
-  pizza:{icon:'🍕',items:[
+  pizza:{items:[
     ['Chicken Fajita Medium','1250','🍕'],['Crown Crust Large','1890','🍕'],
     ['Garlic Bread','350','🥖'],['BBQ Chicken Slice Deal','990','🍕'],
     ['Cheesy Dip','180','🧀'],['Soft Drink','120','🥤']]},
-  nihari:{icon:'🍲',items:[
+  nihari:{items:[
     ['Nihari (Single)','550','🍲'],['Nihari Family Pot','1900','🍲'],
     ['Haleem Bowl','450','🥣'],['Maghaz','280','🍲'],['Naan','40','🫓'],['Lassi','180','🥛']]},
-  dessert:{icon:'🍰',items:[
+  dessert:{items:[
     ['Kulfi Falooda','380','🍨'],['Gulab Jamun (4)','320','🍮'],
     ['Chocolate Lava Cake','550','🍰'],['Rabri','420','🥛'],['Brownie Sundae','620','🍨'],['Kheer','300','🍮']]}
 };

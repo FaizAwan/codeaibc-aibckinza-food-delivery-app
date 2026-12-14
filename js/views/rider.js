@@ -54,15 +54,15 @@ const RiderView = {
     <button class="big-toggle ${me.online?'on':''}" onclick="QuickBite.toggleOnline()" aria-pressed="${me.online}">
       <i data-lucide="${me.online?'zap':'zap-off'}"></i> ${me.online?'You are ONLINE — receiving offers':'You are OFFLINE — tap to go online'}
     </button>
-    ${me.online? this.renderOffers()+ (job?this.renderJob(job):'') : '<div class="empty card" style="margin-top:14px"><div class="big">😴</div><p>Go online to receive delivery offers.</p></div>'}
+    ${me.online? this.renderOffers()+ (job?this.renderJob(job):'') : '<div class="empty card" style="margin-top:14px"><div class="big"><i data-lucide="moon"></i></div><p>Go online to receive delivery offers.</p></div>'}
     ${this.chatOpen?this.renderChat():''}
     <h2 class="menu-cat">Completed deliveries</h2>
     ${this.history().length? `<div class="tbl-wrap"><table>
       <thead><tr><th scope="col">Order</th><th scope="col">Pickup</th><th scope="col">Distance</th><th scope="col">Total</th><th scope="col">Payout</th><th scope="col">Proof</th></tr></thead>
       <tbody>${this.history().map(o=>`<tr><td>${o.id}</td>
-        <td>${foodPic({img:this.restThumb(o),alt:'Pickup restaurant for '+o.id,w:96,h:68,emoji:'🍽️',cls:'rthumb',sizes:'56px'})}</td>
+        <td>${foodPic({img:this.restThumb(o),alt:'Pickup restaurant for '+o.id,w:96,h:68,cls:'rthumb',sizes:'56px'})}</td>
         <td>${this.dist(o)} km</td><td>${Store.fmt(o.total)}</td><td>${Store.fmt(o.riderPayout||180)}</td>
-        <td><span class="badge ${o.proofPhoto?'ok':''}">${o.proofPhoto?'📷 + OTP':'OTP'}</span></td></tr>`).join('')}</tbody></table></div>`
+        <td><span class="badge ${o.proofPhoto?'ok':''}"><i data-lucide="camera"></i> ${o.proofPhoto?'+ OTP':'OTP'}</span></td></tr>`).join('')}</tbody></table>`
     :'<p class="muted small">No completed trips yet — accept an offer to start earning.</p>'}`;
   },
   renderOffers(){
@@ -75,12 +75,12 @@ const RiderView = {
       return `<div class="offer" style="margin-top:14px" role="alert">
         <div class="row" style="justify-content:space-between"><strong>New delivery request</strong><span class="countdown" id="cd">${this.offerLeft||30}s</span></div>
         <div class="row" style="margin:8px 0;align-items:flex-start">
-          ${foodPic({img:r.cover,alt:'Pickup at '+r.name,w:120,h:84,emoji:'🍽️',cls:'rthumb',sizes:'64px'})}
+          ${foodPic({img:r.cover,alt:'Pickup at '+r.name,w:120,h:84,cls:'rthumb',sizes:'64px'})}
           <p class="small muted" style="flex:1;min-width:0">Pickup: ${r.name} (${r.city}) → Drop: ${o.address}</p>
         </div>
         <div class="row"><span class="badge info">Payout ~${Store.fmt(preview)}</span>
-          <span class="badge">📍 ${d} km</span><span class="badge">~${Math.max(8,Math.round(d*4))} min ride</span>
-          ${o.payment==='COD'?'<span class="badge warn">💵 Collect cash</span>':''}</div>
+          <span class="badge"><i data-lucide="map-pin"></i> ${d} km</span><span class="badge">~${Math.max(8,Math.round(d*4))} min ride</span>
+          ${o.payment==='COD'?'<span class="badge warn"><i data-lucide="banknote"></i> Collect cash</span>':''}</div>
         <div class="row" style="margin-top:12px">
           <button class="btn btn-primary" style="flex:1" onclick="QuickBite.acceptOffer('${id}')">Accept</button>
           <button class="btn btn-ghost" style="flex:1" onclick="QuickBite.declineOffer('${id}')">Decline</button></div>
@@ -94,8 +94,8 @@ const RiderView = {
     return `<div class="card" style="margin-top:14px;border-color:var(--primary)">
       <div class="row" style="justify-content:space-between"><strong>Active job · ${o.id}</strong><span class="badge warn">${o.status.replace('_',' ')}</span></div>
       <div class="row" style="margin:8px 0">
-        ${foodPic({img:r.cover,alt:'Pickup at '+r.name,w:120,h:84,emoji:'🍽️',cls:'rthumb',sizes:'64px'})}
-        <p class="small muted" style="flex:1;min-width:0">💵 Cash to collect: ${o.payment==='COD'?Store.fmt(o.total):'— (prepaid)'}</p>
+        ${foodPic({img:r.cover,alt:'Pickup at '+r.name,w:120,h:84,cls:'rthumb',sizes:'64px'})}
+        <p class="small muted" style="flex:1;min-width:0"><i data-lucide="banknote"></i> Cash to collect: ${o.payment==='COD'?Store.fmt(o.total):'— (prepaid)'}</p>
       </div>
       <div class="divider"></div>
       <p class="small"><strong>Pickup:</strong> ${r.name}, ${r.city}</p>
@@ -115,20 +115,20 @@ const RiderView = {
       </div>
       <h3 class="menu-cat">Contact customer (masked)</h3>
       <div class="row">
-        <button class="btn btn-ghost btn-sm" onclick="QuickBite.callCustomer('${o.id}')">📞 Call +92 3XX-***-${o.otp.slice(0,2)}</button>
-        <button class="btn btn-ghost btn-sm" onclick="RiderView.chatOpen=true;App.render()">💬 Chat (masked)</button>
+        <button class="btn btn-ghost btn-sm" onclick="QuickBite.callCustomer('${o.id}')"><i data-lucide="phone"></i> Call +92 3XX-***-${o.otp.slice(0,2)}</button>
+        <button class="btn btn-ghost btn-sm" onclick="RiderView.chatOpen=true;App.render()"><i data-lucide="message-circle"></i> Chat (masked)</button>
       </div>
       <p class="small muted" style="margin-top:6px">Both numbers are masked — real numbers are never shown to either side.</p>`:''}
       <h3 class="menu-cat">Proof of delivery</h3>
       <div class="row">
-        <span class="badge ${proof.photo?'ok':''}">${proof.photo?'📷 Photo captured':'📷 Photo pending'}</span>
-        <span class="badge">🔑 OTP ${o.otp}</span>
+        <span class="badge ${proof.photo?'ok':''}"><i data-lucide="camera"></i> ${proof.photo?'Photo captured':'Photo pending'}</span>
+        <span class="badge"><i data-lucide="key-round"></i> OTP ${o.otp}</span>
       </div>
       <div class="row" style="margin-top:12px">
         ${o.status==='assigned'?`<button class="btn btn-primary btn-block" onclick="QuickBite.advance('${o.id}','picked_up')">Mark picked up</button>`:''}
         ${o.status==='picked_up'?`<div class="field" style="flex:1"><label for="otp">Enter customer OTP to complete</label>
           <div class="row"><input id="otp" inputmode="numeric" maxlength="4" placeholder="4-digit OTP" style="flex:1">
-          <button class="btn btn-ghost btn-sm" onclick="QuickBite.captureProof('${o.id}')">📷 Photo</button>
+          <button class="btn btn-ghost btn-sm" onclick="QuickBite.captureProof('${o.id}')"><i data-lucide="camera"></i> Photo</button>
           <button class="btn btn-primary btn-sm" onclick="QuickBite.completeDelivery('${o.id}')">Deliver</button></div></div>`:''}
       </div></div>`;
   },
@@ -146,7 +146,7 @@ const RiderView = {
       ${w.cashOrders.length? w.cashOrders.map(o=>`
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
           <span class="small">${o.id} · ${o.customer}</span><strong>${Store.fmt(o.total)}</strong></div>`).join('')
-      :'<p class="small muted">No unsettled COD deliveries — nice and clean. ✅</p>'}
+      :'<p class="small muted">No unsettled COD deliveries — nice and clean.</p>'}
       <div class="divider"></div>
       <div class="row" style="justify-content:space-between"><span class="muted">Total cash in hand</span>
         <strong style="font-size:1.15rem;color:var(--accent-deep)">${Store.fmt(w.cash)}</strong></div>
@@ -176,12 +176,12 @@ const RiderView = {
       <button class="scrim" onclick="RiderView.chatOpen=false;App.render()" aria-label="Close chat"></button>
       <div class="panel">
         <div class="row"><h2 style="flex:1">Chat — ${name}</h2><button class="icon-btn" onclick="RiderView.chatOpen=false;App.render()" aria-label="Close"><i data-lucide="x"></i></button></div>
-        <p class="small muted">🔒 Masked chat · numbers hidden · logged for safety</p><div class="divider"></div>
+        <p class="small muted"><i data-lucide="lock"></i> Masked chat · numbers hidden · logged for safety</p><div class="divider"></div>
         <div style="display:grid;gap:10px;min-height:160px;align-content:start">
           ${this.chatMsgs.map(m=>`<div class="small" style="max-width:85%;padding:10px 14px;border-radius:14px;${m.me
             ?'background:var(--primary);color:#fff;justify-self:end;border-bottom-right-radius:4px'
             :'background:var(--surface2);border:1px solid var(--border);justify-self:start;border-bottom-left-radius:4px'}">${m.t}</div>`).join('')
-            ||'<p class="muted small">Say salaam 👋 — let the customer know you are on the way.</p>'}
+            ||'<p class="muted small">Say salaam — let the customer know you are on the way.</p>'}
         </div>
         <div class="row" style="margin-top:14px"><input id="rchatin" placeholder="Type a message…" style="flex:1"
           onkeydown="if(event.key==='Enter')QuickBite.riderChatSend()">
