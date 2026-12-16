@@ -122,26 +122,14 @@ const QuickBite = {
     }
     // remove any previous message for this field, then append a fresh one
     const prev=document.getElementById('err_'+inputId); if(prev) prev.remove();
-    if(!input) return;
-    const m=document.createElement('p');
-    m.id='err_'+inputId; m.className='err-msg'; m.setAttribute('role','alert');
-    m.innerHTML='<i data-lucide="alert-circle"></i> ';
-    m.appendChild(document.createTextNode(msg));
-    // Placement: the message must always land on its OWN line below the input.
-    // - If the input lives in a .field block, append there (normal case).
-    // - Otherwise (e.g. an input inside a flex .row), wrap the message in a
-    //   full-width block and insert it AFTER the whole row, so flex layout
-    //   cannot pull it up onto the same line as the input.
-    const host=input.closest('.field');
-    if(host){ host.appendChild(m); }
-    else{
-      const wrap=document.createElement('div');
-      wrap.style.width='100%'; wrap.appendChild(m);
-      const row=input.closest('.row');
-      if(row&&row.parentElement){ row.after(wrap); }
-      else{ input.after(wrap); }
+    if(input&&input.parentElement){
+      const m=document.createElement('p');
+      m.id='err_'+inputId; m.className='err-msg'; m.setAttribute('role','alert');
+      m.innerHTML='<i data-lucide="alert-circle"></i> ';
+      m.appendChild(document.createTextNode(msg));
+      input.parentElement.appendChild(m);
+      if(window.lucide) lucide.createIcons();
     }
-    if(window.lucide) lucide.createIcons();
   },
   clearFieldError(inputId){
     const input=document.getElementById(inputId);
@@ -238,18 +226,12 @@ const QuickBite = {
   restAddCategory(restId,name){
     if(!name||!name.trim()){
       this.fieldError('newcat','Category name cannot be empty.');
-      this.toast('Enter a category name','err');
-      return; // stay on the form so the inline error remains visible
+      this.toast('Enter a category name','err'); return;
     }
-    if(Store.addCategory(restId,name)){
-      RestView.addCat=false;
-      this.toast('Category "'+name.trim()+'" created','ok');
-      App.renderContent(); // re-render only after a successful save
-    } else {
-      this.fieldError('newcat','This category already exists for your restaurant.');
-      this.toast('Category already exists or is invalid','err');
-      return; // duplicate name: keep the form and the inline error on screen
-    }
+    if(Store.addCategory(restId,name)){ RestView.addCat=false; this.toast('Category "'+name.trim()+'" created','ok'); }
+    else { this.fieldError('newcat','This category already exists for your restaurant.');
+      this.toast('Category already exists or is invalid','err'); }
+    App.renderContent();
   },
   restAddItem(restId){
     const nameEl=document.getElementById('nin'), priceEl=document.getElementById('nip');
@@ -414,19 +396,11 @@ const QuickBite = {
     const codeEl=document.getElementById('pcode'), pctEl=document.getElementById('ppct');
     const code=codeEl.value, pct=pctEl.value;
     const res=Store.savePromo(code,pct);
-    if(res.ok){
-      codeEl.value=''; pctEl.value='';
-      this.toast('Promo '+code.toUpperCase().trim()+' is live','ok');
-      App.renderContent(); // re-render only on success
-      return;
-    }
-    // Failure: pick the offending field EXPLICITLY from the failure reason
-    // (mirrors Store.savePromo's validation order) and stop — no re-render,
-    // so the inline error and the typed values stay on screen.
-    const clean=(code||'').toUpperCase().trim();
-    const badCode=!/^[A-Z0-9]{3,20}$/.test(clean)||!!Store.state.promos[clean];
-    this.fieldError(badCode?'pcode':'ppct',res.msg);
-    this.toast(res.msg,'err');
+    if(res.ok){ codeEl.value=''; pctEl.value='';
+      this.toast('Promo '+code.toUpperCase().trim()+' is live','ok'); }
+    else { this.fieldError(Store.state.promos[code.toUpperCase().trim()]?'pcode':'ppct',res.msg);
+      this.toast(res.msg,'err'); }
+    App.renderContent();
   },
   adminToggleFeatured(restId){
     Store.toggleFeatured(restId);
